@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "games": {
+      "$code": {
+        ".read": "auth != null",
+        "host": { ".write": "auth != null && !data.exists() && newData.val() === auth.uid" },
+        "settings": { ".write": "root.child('games/' + $code + '/host').val() === auth.uid" },
+        "questions": { ".write": "root.child('games/' + $code + '/host').val() === auth.uid" },
+        "state": { ".write": "root.child('games/' + $code + '/host').val() === auth.uid" },
+        "results": { ".write": "root.child('games/' + $code + '/host').val() === auth.uid" },
+        "slots": {
+          "$slot": { ".write": "auth != null && !data.exists() && newData.val() === auth.uid && $slot.matches(/^[0-9]$/)" }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.child('namn').isString() && newData.child('namn').val().length <= 16 && newData.child('slot').isString() && root.child('games/' + $code + '/slots/' + newData.child('slot').val()).val() === auth.uid"
+          }
+        },
+        "locked": {
+          "$q": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('games/' + $code + '/players/' + auth.uid).exists() && root.child('games/' + $code + '/state/fas').val() === 'fraga' && root.child('games/' + $code + '/state/qkey').val() === $q"
+            }
+          }
+        }
+      }
+    },
+    "answers": {
+      "$code": {
+        "$q": {
+          ".read": "auth != null && root.child('games/' + $code + '/host').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('games/' + $code + '/players/' + auth.uid).exists() && root.child('games/' + $code + '/state/fas').val() === 'fraga' && root.child('games/' + $code + '/state/qkey').val() === $q && !root.child('games/' + $code + '/locked/' + $q + '/' + auth.uid).exists()",
+            ".validate": "newData.child('lat').isNumber() && newData.child('lng').isNumber()"
+          }
+        }
+      }
+    }
+  }
+}

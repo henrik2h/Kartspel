@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kartspel</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="fel" role="alert" hidden></div>
+
+  <main id="start" class="skarm">
+    <h1>Kartspel</h1>
+    <p id="anslutning" class="dampad">Ansluter…</p>
+    <label>Ditt namn <input id="namn" maxlength="16" autocomplete="nickname"></label>
+    <section class="kort">
+      <h2>Gå med i spel</h2>
+      <label>Spelkod <input id="kod" inputmode="numeric" maxlength="4"></label>
+      <button id="gamed" disabled>Gå med</button>
+    </section>
+    <section class="kort">
+      <h2>Skapa nytt spel</h2>
+      <label>Kategori
+        <select id="kategori">
+          <option value="huvudstader">Huvudstäder</option>
+          <option value="stader">Städer</option>
+          <option value="lander">Länder</option>
+          <option value="blandat">Blandat</option>
+        </select>
+      </label>
+      <label>Svårighetsgrad
+        <select id="niva">
+          <option value="latt">Lätt</option>
+          <option value="medel">Medel</option>
+          <option value="svar">Svår (utan landsgränser)</option>
+        </select>
+      </label>
+      <label>Antal omgångar (10 frågor per omgång)
+        <select id="omgangar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </label>
+      <label>Tid per fråga: <b><span id="sekundvarde">30</span> s</b>
+        <input id="sekunder" type="range" min="20" max="60" step="5" value="30">
+      </label>
+      <button id="skapa" disabled>Skapa spel</button>
+    </section>
+    <p class="dampad liten">Kartdata: Natural Earth. Kändhetsmått: Wikidata.</p>
+  </main>
+
+  <main id="lobby" class="skarm" hidden>
+    <p class="dampad">Spelkod</p>
+    <div id="lobbykod"></div>
+    <p id="lobbyinfo" class="dampad"></p>
+    <button id="dela" class="sekundar">Dela länk</button>
+    <section class="kort"><h2>Spelare (max 10)</h2><ul id="spelarlista"></ul></section>
+    <button id="starta">Starta spelet</button>
+    <p id="lobbyvantar" class="dampad">Väntar på att skaparen startar…</p>
+    <button class="lank lamna">Lämna</button>
+  </main>
+
+  <div id="spelskarm" class="skarm" hidden>
+    <header>
+      <div><div id="raknare" class="liten"></div><div id="fragetext"></div></div>
+      <div id="tid"></div>
+    </header>
+    <div id="karta"></div>
+    <div id="svarsrad">
+      <span id="status" class="liten"></span>
+      <button id="bekrafta">Bekräfta</button>
+    </div>
+    <div id="facit" hidden>
+      <h2 id="facitrubrik"></h2>
+      <p id="omgangsinfo"></p>
+      <table id="facittabell"></table>
+      <button id="nasta">Nästa fråga</button>
+      <p id="vantar" class="dampad">Väntar på skaparen…</p>
+    </div>
+  </div>
+
+  <main id="slut" class="skarm" hidden>
+    <h1 id="vinnare"></h1>
+    <section class="kort"><table id="sluttabell"></table></section>
+    <button class="lamna">Till startsidan</button>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

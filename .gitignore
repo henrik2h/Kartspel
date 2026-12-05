@@ -1,0 +1,9 @@
+data/raw/
+firebase-config.txt
+GUIDE.md
+TODO.md
+SPEC.md
+DATAINVENTERING.md
+LOGG.md
+.claude/
+__pycache__/
