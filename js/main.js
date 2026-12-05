@@ -1,5 +1,5 @@
 import { anslut, mock, soloDb } from './db.js';
-import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, avstand, poang } from './spel.js';
+import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, avstand, poang, placeringspoang } from './spel.js';
 import { bakgrundslager } from './kartlager.js';
 import { initStartsida, lasInstallningar, harKategori } from './startsida.js';
 
@@ -349,6 +349,7 @@ async function raknaFacit() {
       const d = avstand(q, g.lat, g.lng).km;
       resultat[s.uid] = { lat: g.lat, lng: g.lng, km: Math.round(d), p: poang(d, q.kategori) };
     }
+    if (spel.settings.poang === 'placering') placeringspoang(resultat, spelare().length);
     await db.uppdatera(`games/${kod}`, { [`results/${nyckel}`]: resultat, 'state/fas': 'facit' });
   } catch (e) {
     console.error(e);
@@ -531,7 +532,7 @@ function ritaLobby() {
   const i = spel.settings;
   $('lobbykod').textContent = kod;
   const kategorier = i.kategori.split(',').map(k => KATEGORIER[k]?.namn).filter(Boolean).join(' → ');
-  $('lobbyinfo').textContent = `${kategorier} · ${NIVAER[i.niva]} · ${FRAGOR_PER_OMGANG} frågor per kategori · ${i.sekunder} s per fråga`;
+  $('lobbyinfo').textContent = `${kategorier} · ${NIVAER[i.niva]} · ${FRAGOR_PER_OMGANG} frågor per kategori · ${i.sekunder} s per fråga · ${i.poang === 'placering' ? 'placeringspoäng' : 'avståndspoäng'}`;
   $('spelarlista').replaceChildren(...spelare().map(s => {
     const li = el('li');
     li.append(prick(s.farg), s.namn + (s.uid === spel.host ? ' (skapare)' : ''));

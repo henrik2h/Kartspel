@@ -21,6 +21,11 @@ const staplar = antal => svg([0, 1, 2].map(i =>
   `<rect x="${3.5 + i * 6.5}" y="${14 - i * 5}" width="4" height="${7 + i * 5}" rx="1.5" fill="currentColor" stroke="none" opacity="${i < antal ? 1 : .25}"/>`).join(''));
 export const NIVAIKON = { latt: staplar(1), medel: staplar(2), svar: staplar(3) };
 
+export const POANGIKON = {
+  avstand: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'),
+  placering: svg(linje('M3 21v-7h6v7M9 21V9h6v12M15 21v-5h6v5M2 21h20') + fylld('M12 1.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z'))
+};
+
 // Stoppur: tårtbiten visar tidens andel av en minut. 0 = ingen tidsgräns.
 export function tidsikon(sekunder) {
   if (!sekunder) return svg(linje('M12 12c-2.500-5-9-5-9 0s6.500 5 9 0 9-5 9 0-6.500 5-9 0z'));

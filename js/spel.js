@@ -103,5 +103,13 @@ export function avstand(fraga, lat, lng) {
   return { km: bast, mal };
 }
 
+// Placeringspoäng: närmast får lika många poäng som gruppen är stor, därefter en mindre per placering.
+// Samma avstånd ger samma poäng. Utan svar ges 0.
+export function placeringspoang(resultat, gruppstorlek) {
+  const svar = Object.values(resultat).filter(r => r.km !== undefined);
+  for (const r of svar) r.p = gruppstorlek - svar.filter(a => a.km < r.km).length;
+  return resultat;
+}
+
 // Strängare poängskala på Sverigekartan
 export const poang = (d, kategori) => Math.round(1000 * Math.exp(-d / (KATEGORIER[kategori]?.sverige ? 200 : 1500)));

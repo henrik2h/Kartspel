@@ -1,17 +1,21 @@
 // Startsidan: val av spelläge, kategorier, nivå, omgångar och tid.
 import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER } from './spel.js';
-import { KATEGORIIKON, NIVAIKON, tidsikon } from './ikoner.js';
+import { KATEGORIIKON, NIVAIKON, POANGIKON, tidsikon } from './ikoner.js';
 
 export const MAX_KATEGORIER = 5;
 const TIDER = [20, 30, 45, 60];
 const NYCKEL = 'kartspel-val';
 const VARLDEN = ['huvudstader', 'stader', 'lander', 'floder', 'sjoar', 'berg', 'oknar', 'oar', 'sevardheter'];
 const SVERIGE = ['sverige', 'sevsverige'];
+const POANGSYSTEM = {
+  avstand: { namn: 'Avstånd', tips: 'Upp till 1 000 poäng per fråga, mer ju närmare du är.' },
+  placering: { namn: 'Placering', tips: 'Närmast får lika många poäng som antalet spelare, sedan en mindre per placering. Inget svar ger 0.' }
+};
 const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter' };
 const $ = id => document.getElementById(id);
 
 // tid och ensamtid sparas var för sig: ensam spelar man normalt utan tidsgräns
-const val = { ensam: false, kategorier: [], niva: 'latt', tid: 30, ensamtid: 0 };
+const val = { ensam: false, kategorier: [], niva: 'latt', poang: 'avstand', tid: 30, ensamtid: 0 };
 
 function lasSparat() {
   try {
@@ -24,7 +28,8 @@ export const arEnsam = () => val.ensam;
 
 export const lasInstallningar = () => ({
   kategori: val.kategorier.join(','), niva: val.niva, omgangar: val.kategorier.length, // en omgång per kategori
-  sekunder: val.ensam ? val.ensamtid : val.tid // 0 = ingen tidsgräns
+  sekunder: val.ensam ? val.ensamtid : val.tid, // 0 = ingen tidsgräns
+  poang: val.ensam ? 'avstand' : val.poang // placering kräver motspelare
 });
 
 function knapp(klass, innehall, text, vald, vid) {
@@ -62,6 +67,11 @@ function rita() {
   $('tider').style.setProperty('--antal', tider.length);
   $('tider').replaceChildren(...tider.map(t =>
     knapp('bricka tid', tidsikon(t), t ? `${t} s` : 'Ingen', val[falt] === t, () => { val[falt] = t; })));
+
+  $('poangdel').hidden = val.ensam;
+  $('poangsystem').replaceChildren(...Object.entries(POANGSYSTEM).map(([p, { namn }]) =>
+    knapp('bricka niva', POANGIKON[p], namn, val.poang === p, () => { val.poang = p; })));
+  $('poangtips').textContent = POANGSYSTEM[val.poang].tips;
 
   const antal = val.kategorier.length;
   $('summering').textContent = antal ? `${antal} kategori${antal > 1 ? 'er' : ''} · ${antal * FRAGOR_PER_OMGANG} frågor` : 'Välj kategori';

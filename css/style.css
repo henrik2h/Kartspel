@@ -124,7 +124,8 @@ label[for="kod"] { margin-bottom: 4px; }
 .bricka.tid .ring { width: 44px; height: 44px; color: var(--korall); }
 .bricka.tid[aria-pressed="true"] { border-color: rgba(255, 107, 116, .55); }
 .bricka.tid[aria-pressed="true"] .ring { background: linear-gradient(135deg, #c93f55, #ff8a80); color: #fff; }
-#nivatips { margin: 10px 0 0; }
+#nivatips, #poangtips { margin: 10px 0 0; }
+.tva { grid-template-columns: 1fr 1fr; }
 /* Fast bottenpanel med startknappen */
 .startrad { position: sticky; z-index: 5; bottom: 0; margin: 22px -16px 0; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: linear-gradient(160deg, #353941, #2b2e35); box-shadow: 0 -10px 24px rgba(0, 0, 0, .35); border-top: 1px solid var(--kant); }
 #summering { margin: 0; font-size: .85rem; font-weight: 600; color: var(--accent); }
