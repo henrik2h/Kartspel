@@ -4,6 +4,7 @@ export const KATEGORIER = {
   huvudstader: { namn: 'Huvudstäder', rubrik: 'Huvudstad' },
   stader: { namn: 'Städer', rubrik: 'Stad' },
   lander: { namn: 'Länder', rubrik: 'Land' },
+  floder: { namn: 'Floder', rubrik: 'Flod' },
   sjoar: { namn: 'Sjöar', rubrik: 'Sjö' },
   berg: { namn: 'Berg', rubrik: 'Berg' },
   oknar: { namn: 'Öknar', rubrik: 'Öken' },
@@ -67,8 +68,24 @@ function iRing(lat, lng, ring) {
   return inne;
 }
 
+// Närmaste punkt på en linje (floder), räknat i ett lokalt plan runt markeringen
+function narmastPaLinje(linjer, lat, lng) {
+  const skala = Math.cos(lat * Math.PI / 180);
+  let bast = Infinity, mal = null;
+  for (const linje of linjer) for (let i = 1; i < linje.length; i++) {
+    const [x1, y1] = linje[i - 1], [x2, y2] = linje[i];
+    const dx = (x2 - x1) * skala, dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((lng - x1) * skala * dx + (lat - y1) * dy) / (dx * dx + dy * dy || 1)));
+    const y = y1 + t * (y2 - y1), x = x1 + t * (x2 - x1);
+    const d = km(lat, lng, y, x);
+    if (d < bast) { bast = d; mal = [y, x]; }
+  }
+  return { km: bast, mal };
+}
+
 // Avstånd i km samt närmaste rätta punkt. Ytor (länder, sjöar, öar, öknar): 0 km inom ytan, annars till närmaste kant.
 export function avstand(fraga, lat, lng) {
+  if (fraga.linjer) return narmastPaLinje(fraga.linjer, lat, lng);
   if (!fraga.polys) return { km: km(lat, lng, fraga.lat, fraga.lng), mal: [fraga.lat, fraga.lng] };
   for (const poly of fraga.polys) {
     if (iRing(lat, lng, poly[0]) && !poly.slice(1).some(h => iRing(lat, lng, h))) return { km: 0, mal: [lat, lng] };

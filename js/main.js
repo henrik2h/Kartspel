@@ -162,9 +162,10 @@ async function ritaBakgrund() {
   const svar = spel.settings.niva === 'svar';
   const namn = svar ? 'karta-land' : 'karta-granser';
   if (kartlager === namn) return;
-  const [geo, sjoar] = await Promise.all([ladda(namn), svar ? null : ladda('karta-sjoar')]);
+  const [geo, sjoar, floder] = await Promise.all([ladda(namn), svar ? null : ladda('karta-sjoar'), svar ? null : ladda('karta-floder')]);
   granslager?.remove();
   const lager = [L.geoJSON(geo, { interactive: false, style: { fillColor: '#f1ead8', fillOpacity: 1, color: '#8a8470', weight: 0.8 } })];
+  if (floder) lager.push(L.geoJSON(floder, { interactive: false, style: { color: '#7fa9bd', weight: 0.9, fill: false } }));
   if (sjoar) lager.push(L.geoJSON(sjoar, { interactive: false, style: { fillColor: '#bcdcea', fillOpacity: 1, color: '#7fa9bd', weight: 0.6 } }));
   granslager = L.layerGroup(lager).addTo(karta);
   kartlager = namn;
@@ -366,6 +367,11 @@ function ritaFacit() {
     L.polygon(ringar, { color: '#0a7d32', weight: 2, fillColor: '#2fbf5f', fillOpacity: 0.6, interactive: false }).addTo(markorlager);
     for (const ring of ringar) punkter.push(...ring[0]);
   }
+  if (fraga.linjer) {
+    const linjer = fraga.linjer.map(l => l.map(([x, y]) => [y, x]));
+    L.polyline(linjer, { color: '#0a7d32', weight: 5, opacity: 0.85, interactive: false }).addTo(markorlager);
+    for (const l of linjer) punkter.push(...l);
+  }
   for (const s of spelare()) {
     const g = r[s.uid];
     if (g?.lat === undefined) continue;
@@ -373,13 +379,14 @@ function ritaFacit() {
     if (g.km > 0) L.polyline([[g.lat, g.lng], mal], { color: s.farg, weight: 2, dashArray: '5 5', interactive: false }).addTo(markorlager);
     punkter.push([g.lat, g.lng]);
   }
-  if (!fraga.polys) punkter.push([fraga.lat, fraga.lng]);
+  const arPunkt = !fraga.polys && !fraga.linjer;
+  if (arPunkt) punkter.push([fraga.lat, fraga.lng]);
   karta.fitBounds(L.latLngBounds(punkter).pad(0.25), { maxZoom: 7, animate: false });
   for (const s of spelare()) {
     const g = r[s.uid];
     if (g?.lat !== undefined) nal([g.lat, g.lng], s.farg, s.namn);
   }
-  if (!fraga.polys) {
+  if (arPunkt) {
     L.marker([fraga.lat, fraga.lng], { icon: L.divIcon({ className: 'ratt', html: '★', iconSize: [34, 34] }), interactive: false }).addTo(markorlager);
   }
 }

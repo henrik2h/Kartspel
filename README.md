@@ -19,4 +19,6 @@ Flerspelarspel där upp till 10 spelare markerar geografiska lägen på sin mobi
 Öppna `tools/granskning.csv` i Excel. Fyll i `Åtgärd` (`ta bort`), `Nytt namn` eller `Ny nivå` (`lätt`, `medel`, `svår`). Spara som CSV UTF-8 med semikolon och kör `python -I tools/bygg_data.py` (kräver rådata i `data/raw/`).
 
 ## Källor
+Floder och kompletterande berg: namn och koordinater från Wikidata (`tools/hamta_wikidata_objekt.py`).
+
 Kartdata: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Kändhetsmått: antal språkversioner enligt [Wikidata](https://www.wikidata.org/) (CC0).

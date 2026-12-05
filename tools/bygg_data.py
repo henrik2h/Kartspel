@@ -1,6 +1,6 @@
 """Bygger frågefiler och kartlager till data/. Kör: python -I tools/bygg_data.py
 Manuella ändringar görs i tools/granskning.csv (kolumnerna Åtgärd, Nytt namn, Ny nivå)."""
-import csv, json, math, pathlib
+import csv, json, math, pathlib, re, unicodedata
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, OUT = ROOT / 'data/raw', ROOT / 'data'
 
@@ -119,9 +119,88 @@ deserts = natur([('ne_10m_geography_regions_polys', ('Desert',))])
 islands = natur([('ne_10m_geography_regions_polys', ('Island', 'Island group')),
                  ('ne_10m_geography_regions_points', ('island', 'island group'))])
 
+# ---------- Komplettering från Wikidata ----------
+def wd(namn):
+    return sorted(json.load(open(RAW / f'wikidata/{namn}.json', encoding='utf-8')), key=lambda o: o['n'], reverse=True)
+
+def avst(a, b):
+    """Ungefärligt avstånd i km mellan två punkter [lng, lat]."""
+    dx = (a[0] - b[0]) * math.cos(math.radians((a[1] + b[1]) / 2))
+    return 111.2 * math.hypot(dx, a[1] - b[1])
+
+def norm(s):
+    s = unicodedata.normalize('NFKD', s.lower())
+    s = ''.join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r'\b(river|rio|floden|mount|mont|monte)\b', ' ', s)
+    return re.sub(r'[^\w]+', '', s)
+
+# Kaspiska havet ligger bland haven i Natural Earth
+for p, g in gemener('ne_10m_geography_marine_polys'):
+    if p.get('wikidataid') == 'Q5484':
+        kasp = polygons(g)
+        ring = max((x[0] for x in kasp), key=len)
+        lakes.insert(0, {'n': 'Kaspiska havet', 'q': 'Q5484', 'lng': 50.5, 'lat': 41.9,
+                         'polys': [[densify(r) for r in poly] for poly in kasp]})
+
+# Berg som saknas i Natural Earth
+MIN_BERG = 45
+sitel = {m['q']: SITELINKS.get(m['q'], 0) for m in mountains}
+for o in wd('berg'):
+    if o['n'] < MIN_BERG or not o['sv'] or not o['punkter'] or o['q'] in sitel:
+        continue
+    x, y = o['punkter'][0]
+    if any(avst([x, y], [m['lng'], m['lat']]) < 8 for m in mountains):
+        continue
+    mountains.append({'n': o['sv'], 'q': o['q'], 'lng': round(x, 4), 'lat': round(y, 4)})
+    sitel[o['q']] = o['n']
+mountains.sort(key=lambda m: sitel[m['q']], reverse=True)
+
+# Floder: linjer från Natural Earth, svenska namn från Wikidata
+segment = []
+for p, g in gemener('ne_10m_rivers_lake_centerlines'):
+    namn = {norm(n) for k in ('name', 'name_en', 'name_alt') for n in re.split(r'[;/|]', p.get(k) or '') if n.strip()} - {''}
+    if namn and g:
+        for linje in ([g['coordinates']] if g['type'] == 'LineString' else g['coordinates']):
+            segment.append({'namn': namn, 'linje': linje, 'tagen': False})
+
+def komponenter(delar, grans=500):
+    """Grupperar linjestycken som ligger nära varandra."""
+    grupper = []
+    for d in delar:
+        prov = d['linje'][::5] + [d['linje'][-1]]
+        nara = [g for g in grupper if any(avst(a, b) < grans for a in prov for b in g['prov'])]
+        ny = {'delar': [d], 'prov': prov}
+        for g in nara:
+            ny['delar'] += g['delar']; ny['prov'] += g['prov']; grupper.remove(g)
+        grupper.append(ny)
+    return grupper
+
+# Andra namn som delar av samma flod har i Natural Earth
+FLODALIAS = {'Rhen': ['Rhein'], 'Amazonfloden': ['Amazonas', 'Solimões'], 'Torne älv': ['Tornelven']}
+rivers, omatchade = [], []
+for o in wd('floder'):
+    if o['n'] < 20 or not o['sv'] or not o['punkter']:
+        continue
+    namn = {norm(n) for n in [o['sv'], o['en'] or ''] + o['alias'] + FLODALIAS.get(o['sv'], []) if len(n) > 2} - {''}
+    kand = [s for s in segment if not s['tagen'] and s['namn'] & namn]
+    valda = [g for g in komponenter(kand) if any(avst(c, b) < 400 for c in o['punkter'] for b in g['prov'])]
+    if not valda:
+        omatchade.append(o['sv'])
+        continue
+    linjer = []
+    for g in valda:
+        for d in g['delar']:
+            d['tagen'] = True
+            linjer.append([[round(x, 3), round(y, 3)] for x, y in d['linje']])
+    langst = max(linjer, key=len)
+    mitt = langst[len(langst) // 2]
+    namnet = re.sub(r'\s*\(.*\)$', '', o['sv'])
+    rivers.append({'n': NAMNFIX.get(namnet, namnet), 'q': o['q'], 'lng': mitt[0], 'lat': mitt[1], 'linjer': linjer})
+print('Floder matchade:', len(rivers), '| kända utan träff:', ', '.join(omatchade[:40]))
+
 # ---------- Nivåer och manuell granskning ----------
 KATEGORIER = [('huvudstader', capitals, 60, 130), ('stader', cities, 150, 450), ('lander', countries, 60, 130),
-              ('sjoar', lakes, 40, 110), ('berg', mountains, 40, 110), ('oknar', deserts, 18, 36), ('oar', islands, 60, 160)]
+              ('floder', rivers, 50, 130), ('sjoar', lakes, 40, 110), ('berg', mountains, 40, 110), ('oknar', deserts, 18, 36), ('oar', islands, 60, 160)]
 GRANSKNING = ROOT / 'tools/granskning.csv'
 FALT = ['Kategori', 'Nyckel', 'Namn', 'Rang', 'Nivå', 'Åtgärd', 'Nytt namn', 'Ny nivå']
 andringar = {}
@@ -161,8 +240,9 @@ with open(GRANSKNING, 'w', encoding='utf-8-sig', newline='') as fh:
 def karta(dst, lager, decimaler):
     save(dst, {'type': 'FeatureCollection', 'features': [
         {'type': 'Feature', 'properties': {}, 'geometry': {'type': f['geometry']['type'], 'coordinates': rnd(f['geometry']['coordinates'], decimaler)}}
-        for f in lager if f['geometry']]})
+        for f in lager if f['geometry'] and f['geometry']['coordinates']]})
 
 karta('karta-land.json', features('ne_50m_land'), 3)
 karta('karta-granser.json', features('ne_50m_admin_0_countries'), 3)
+karta('karta-floder.json', [f for f in features('ne_10m_rivers_lake_centerlines') if f['properties']['scalerank'] <= 5], 2)
 karta('karta-sjoar.json', [f for f in features('ne_10m_lakes') if f['properties']['scalerank'] <= 5], 3)
