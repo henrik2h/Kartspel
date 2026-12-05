@@ -1,4 +1,4 @@
-// Databaslager: Firebase i skarpt läge, simulerad databas (localStorage) vid lokal test med ?mock=1.
+// Databaslager: Firebase vid spel med andra, lokal databas vid ensamspel och vid lokal test med ?mock=1.
 import { firebaseConfig } from './firebase-config.js';
 
 const lokal = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -35,11 +35,21 @@ async function firebaseDb() {
 }
 
 function mockDb() {
-  const NYCKEL = 'kartspel-mock';
   let uid = sessionStorage.getItem('mock-uid');
   if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('mock-uid', uid); }
+  return lokalDb(localStorage, uid);
+}
+
+// Ensamspel: allt stannar i minnet, ingen uppkoppling mot databasen behövs
+export function soloDb() {
+  let data = null;
+  return lokalDb({ getItem: () => data, setItem: (_, v) => { data = v; } }, 'jag');
+}
+
+function lokalDb(lager, uid) {
+  const NYCKEL = 'kartspel-mock';
   const lyssnare = new Set();
-  const las = () => JSON.parse(localStorage.getItem(NYCKEL) || '{}');
+  const las = () => JSON.parse(lager.getItem(NYCKEL) || '{}');
   const hamta = p => p.split('/').reduce((o, k) => o?.[k], las()) ?? null;
   const meddela = () => setTimeout(() => lyssnare.forEach(f => f()), 0);
   const skriv = andringar => {
@@ -49,7 +59,7 @@ function mockDb() {
       const o = delar.reduce((o, k) => (o[k] ??= {}), rot);
       if (v === null) delete o[sista]; else o[sista] = v;
     }
-    localStorage.setItem(NYCKEL, JSON.stringify(rot));
+    lager.setItem(NYCKEL, JSON.stringify(rot));
     meddela();
   };
   addEventListener('storage', meddela);

@@ -1,4 +1,4 @@
-import { anslut, mock } from './db.js';
+import { anslut, mock, soloDb } from './db.js';
 import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, avstand, poang } from './spel.js';
 
 // Spelarfärger som syns mot mörk karta. Grönt är reserverat för rätt svar och låst nål.
@@ -14,7 +14,7 @@ const SPARINTERVALL_MS = 400;
 const $ = id => document.getElementById(id);
 const lagring = mock ? sessionStorage : localStorage;
 
-let db, kod, spel, slutaLyssna = [], karta, kartlager, markorlager, granslager;
+let db, natdb, solo = false, kod, spel, slutaLyssna = [], karta, kartlager, markorlager, granslager;
 let vy = '';                 // fas+fråga som kartan är uppritad för
 let fraga = null, siktar = false, last = false, avslutar = false, wakeLock = null;
 let senastSparad = 0, sparTimer, slutsparad = '', lastPunkt = null;
@@ -54,6 +54,38 @@ function stallning(tillOchMed = Infinity) {
 }
 
 // ---------- Start, skapa och gå med ----------
+function lasInstallningar() {
+  return {
+    kategori: $('kategori').value, niva: $('niva').value,
+    omgangar: +$('omgangar').value, sekunder: +$('sekunder').value
+  };
+}
+
+async function valjSpelfragor(installningar) {
+  const fragor = await valjFragor(installningar.kategori, installningar.niva, installningar.omgangar * FRAGOR_PER_OMGANG);
+  // Små kategorier räcker inte till alla omgångar
+  const omgangar = Math.floor(fragor.length / FRAGOR_PER_OMGANG);
+  if (omgangar >= installningar.omgangar) return fragor;
+  fel(`Kategorin räcker till ${omgangar} omgång(ar) på den nivån.`);
+  installningar.omgangar = omgangar;
+  return fragor.slice(0, omgangar * FRAGOR_PER_OMGANG);
+}
+
+async function spelaSjalv() {
+  const installningar = lasInstallningar();
+  if (!$('tidsgrans').checked) installningar.sekunder = 0; // 0 = ingen tidsgräns
+  const fragor = await valjSpelfragor(installningar);
+  stang();
+  solo = true;
+  db = soloDb();
+  await db.satt('games/solo', {
+    host: db.uid, settings: installningar, questions: fragor,
+    players: { [db.uid]: { namn: $('namn').value.trim().slice(0, 16) || 'Du', slot: '0' } },
+    state: { fas: 'fraga', index: 0, qkey: 'q0', start: db.tid() }
+  });
+  oppna('solo');
+}
+
 function namnet() {
   const n = $('namn').value.trim().slice(0, 16);
   if (!n) { fel('Skriv ditt namn först.'); return null; }
@@ -64,18 +96,8 @@ function namnet() {
 async function skapa() {
   const namn = namnet();
   if (!namn) return;
-  const installningar = {
-    kategori: $('kategori').value, niva: $('niva').value,
-    omgangar: +$('omgangar').value, sekunder: +$('sekunder').value
-  };
-  let fragor = await valjFragor(installningar.kategori, installningar.niva, installningar.omgangar * FRAGOR_PER_OMGANG);
-  // Små kategorier räcker inte till alla omgångar
-  const omgangar = Math.floor(fragor.length / FRAGOR_PER_OMGANG);
-  if (omgangar < installningar.omgangar) {
-    fel(`Kategorin räcker till ${omgangar} omgång(ar) på den nivån.`);
-    installningar.omgangar = omgangar;
-    fragor = fragor.slice(0, omgangar * FRAGOR_PER_OMGANG);
-  }
+  const installningar = lasInstallningar();
+  const fragor = await valjSpelfragor(installningar);
   for (let forsok = 0; forsok < 20; forsok++) {
     const k = String(1000 + Math.floor(Math.random() * 9000));
     if (!await db.ta(`games/${k}/host`, db.uid)) continue;
@@ -113,7 +135,8 @@ async function gaMed() {
 function oppna(k) {
   stang();
   kod = k;
-  lagring.setItem('kartspel-kod', k);
+  if (!solo) lagring.setItem('kartspel-kod', k);
+  $('avsluta').hidden = !solo;
   slutaLyssna.push(db.lyssna(`games/${k}`, g => {
     if (!g) return lamna();
     spel = g;
@@ -140,7 +163,8 @@ function lamna() {
   wakeLock?.release();
   wakeLock = null;
   kod = spel = null;
-  lagring.removeItem('kartspel-kod');
+  if (solo) { solo = false; db = natdb; }
+  else lagring.removeItem('kartspel-kod');
   visa('start');
 }
 
@@ -238,7 +262,7 @@ function startaSikte() {
 // Knappar och tips efter om svaret är låst
 function visaSvarsrad() {
   const antal = Object.keys(spel.locked?.[qk()] || {}).length, alla = spelare().length;
-  $('klara').textContent = `${antal}/${alla} klara`;
+  $('klara').textContent = solo ? '' : `${antal}/${alla} klara`;
   $('bekrafta').textContent = last ? `Svar låst · väntar på andra (${antal}/${alla})` : 'Lås svar';
   $('bekrafta').classList.toggle('last', last);
   $('bekrafta').disabled = last || !siktar || kvarMs() <= 0;
@@ -275,7 +299,7 @@ async function bekrafta() {
 }
 
 // ---------- Flöde (skaparen styr) ----------
-const kvarMs = () => spel.state.start + spel.settings.sekunder * 1000 - db.nu();
+const kvarMs = () => spel.settings.sekunder ? spel.state.start + spel.settings.sekunder * 1000 - db.nu() : Infinity;
 
 const startaFraga = index =>
   db.uppdatera(`games/${kod}`, { state: { fas: 'fraga', index, qkey: `q${index}`, start: db.tid() } });
@@ -313,6 +337,7 @@ async function nasta() {
 function tick() {
   if (spel?.state?.fas !== 'fraga') return;
   const kvar = kvarMs();
+  $('klocka').hidden = solo && !spel.settings.sekunder;
   const sek = Math.max(0, Math.min(spel.settings.sekunder, Math.ceil(kvar / 1000)));
   $('tid').textContent = `00:${String(sek).padStart(2, '0')}`.replace('00:60', '01:00');
   $('klocka').classList.toggle('bradskar', sek <= 5);
@@ -478,7 +503,9 @@ function ritaLobby() {
 function ritaSlut() {
   visa('slut');
   const s = stallning();
-  $('vinnare').textContent = s.length > 1 && s[0].summa === s[1].summa ? 'Delad seger!' : `${s[0].namn} vinner!`;
+  const max = spel.questions.length * 1000;
+  $('vinnare').textContent = solo ? `${s[0].summa.toLocaleString('sv-SE')} av ${max.toLocaleString('sv-SE')} poäng`
+    : s.length > 1 && s[0].summa === s[1].summa ? 'Delad seger!' : `${s[0].namn} vinner!`;
   resultatkort($('slutlista'), s);
 }
 
@@ -509,20 +536,23 @@ async function start() {
   koppla('bekrafta', bekrafta);
   koppla('dela', dela);
   koppla('andra', andra);
+  koppla('solo', spelaSjalv);
   document.querySelectorAll('.lamna').forEach(b => b.onclick = lamna);
+  setInterval(tick, 250);
+  $('solo').disabled = false;
   try {
-    db = await anslut();
+    natdb = await anslut();
   } catch (e) {
     console.error(e);
-    $('anslutning').textContent = `Kunde inte ansluta till databasen (${e.code || e.message}).`;
+    $('anslutning').textContent = `Spel med andra kräver anslutning, som misslyckades (${e.code || e.message}).`;
     return;
   }
+  if (!solo) db = natdb;
   $('anslutning').textContent = mock ? 'Testläge: simulerad databas' : '';
   $('skapa').disabled = $('gamed').disabled = false;
-  setInterval(tick, 250);
   // Återanslut till pågående spel efter omladdning
   const sparad = lagring.getItem('kartspel-kod');
-  if (sparad && (!lankkod || lankkod === sparad)) {
+  if (!solo && sparad && (!lankkod || lankkod === sparad)) {
     const g = await db.hamta(`games/${sparad}`).catch(() => null);
     if (g?.players?.[db.uid] && g.state?.fas !== 'slut') oppna(sparad);
   }

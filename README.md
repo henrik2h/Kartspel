@@ -1,6 +1,6 @@
 # Kartspel
 
-Flerspelarspel där upp till 10 spelare markerar geografiska lägen på sin mobil eller padda.
+Geografispel där man markerar lägen på sin mobil eller padda: ensam ("Spela själv") eller i tävlan med upp till 10 spelare.
 
 **Spela:** https://henrik2h.github.io/Kartspel/
 
