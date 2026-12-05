@@ -1,9 +1,13 @@
 // Spellogik utan gränssnitt: frågeurval, avstånd och poäng.
 export const FRAGOR_PER_OMGANG = 10;
 export const KATEGORIER = {
-  huvudstader: { namn: 'Huvudstäder', fil: 'huvudstader', rubrik: 'Huvudstad', granser: [60, 130] },
-  stader: { namn: 'Städer', fil: 'stader', rubrik: 'Stad', granser: [150, 450] },
-  lander: { namn: 'Länder', fil: 'lander', rubrik: 'Land', granser: [60, 130] }
+  huvudstader: { namn: 'Huvudstäder', rubrik: 'Huvudstad' },
+  stader: { namn: 'Städer', rubrik: 'Stad' },
+  lander: { namn: 'Länder', rubrik: 'Land' },
+  sjoar: { namn: 'Sjöar', rubrik: 'Sjö' },
+  berg: { namn: 'Berg', rubrik: 'Berg' },
+  oknar: { namn: 'Öknar', rubrik: 'Öken' },
+  oar: { namn: 'Öar', rubrik: 'Ö' }
 };
 export const NIVAER = { latt: 'Lätt', medel: 'Medel', svar: 'Svår' };
 
@@ -29,10 +33,8 @@ export async function valjFragor(kategori, niva, antal) {
   const valda = kategori === 'blandat' ? Object.keys(KATEGORIER) : [kategori];
   const pooler = [];
   for (const k of valda) {
-    const lista = await ladda(KATEGORIER[k].fil);
-    const [a, b] = KATEGORIER[k].granser;
-    const [fran, till] = { latt: [0, a], medel: [a, b], svar: [b, lista.length] }[niva];
-    pooler.push(blanda(lista.slice(fran, till).map((x, i) => ({ k, i: fran + i, n: x.n }))));
+    const lista = await ladda(k);
+    pooler.push(blanda(lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva })).filter(x => x.niva === niva)));
   }
   const namn = new Set(), ut = [];
   for (let varv = 0; ut.length < antal && pooler.some(p => p.length); varv++) {
@@ -43,9 +45,9 @@ export async function valjFragor(kategori, niva, antal) {
 }
 
 export async function hamtaFraga({ k, i }) {
-  const lista = await ladda(KATEGORIER[k].fil);
+  const lista = await ladda(k);
   const objekt = lista[i];
-  const dubblett = k !== 'lander' && lista.filter(x => x.n === objekt.n).length > 1;
+  const dubblett = objekt.land && lista.filter(x => x.n === objekt.n).length > 1;
   return { ...objekt, kategori: k, visningsnamn: dubblett ? `${objekt.n} (${objekt.land})` : objekt.n };
 }
 
@@ -65,7 +67,7 @@ function iRing(lat, lng, ring) {
   return inne;
 }
 
-// Avstånd i km samt närmaste rätta punkt. Länder: 0 km inom landet, annars till närmaste gräns.
+// Avstånd i km samt närmaste rätta punkt. Ytor (länder, sjöar, öar, öknar): 0 km inom ytan, annars till närmaste kant.
 export function avstand(fraga, lat, lng) {
   if (!fraga.polys) return { km: km(lat, lng, fraga.lat, fraga.lng), mal: [fraga.lat, fraga.lng] };
   for (const poly of fraga.polys) {

@@ -3,9 +3,10 @@ import json, re, time, pathlib, urllib.request, urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NE = ROOT / 'data/raw/naturalearth'
 ids = set()
-for n, key in [('ne_10m_populated_places', 'WIKIDATAID'), ('ne_50m_admin_0_countries', 'WIKIDATAID'), ('ne_10m_admin_0_countries', 'WIKIDATAID')]:
+for n in ['ne_10m_populated_places', 'ne_50m_admin_0_countries', 'ne_10m_admin_0_countries', 'ne_10m_lakes',
+          'ne_10m_geography_regions_elevation_points', 'ne_10m_geography_regions_polys', 'ne_10m_geography_regions_points']:
     for f in json.load(open(NE / f'{n}.geojson', encoding='utf-8'))['features']:
-        q = str(f['properties'].get(key) or '')
+        q = str({k.lower(): v for k, v in f['properties'].items()}.get('wikidataid') or '')
         if re.fullmatch(r'Q\d+', q):
             ids.add(q)
 ids = sorted(ids)

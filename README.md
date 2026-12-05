@@ -15,5 +15,8 @@ Flerspelarspel där upp till 10 spelare markerar geografiska lägen på sin mobi
 ## Lokal test utan Firebase
 `python -m http.server 8765` och öppna `http://localhost:8765/?mock=1` i två flikar.
 
+## Justera frågelistorna
+Öppna `tools/granskning.csv` i Excel. Fyll i `Åtgärd` (`ta bort`), `Nytt namn` eller `Ny nivå` (`lätt`, `medel`, `svår`). Spara som CSV UTF-8 med semikolon och kör `python -I tools/bygg_data.py` (kräver rådata i `data/raw/`).
+
 ## Källor
 Kartdata: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Kändhetsmått: antal språkversioner enligt [Wikidata](https://www.wikidata.org/) (CC0).

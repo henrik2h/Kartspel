@@ -26,7 +26,15 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 #fragetext { font-size: 1.25rem; font-weight: 700; }
 #tid { font-size: 1.8rem; font-weight: 800; min-width: 2.4em; text-align: right; }
 #tid.bradskar { color: #ff8a80; }
-#karta { flex: 1; min-height: 0; background: var(--hav); }
+#kartyta { position: relative; flex: 1; min-height: 0; }
+#karta { position: absolute; inset: 0; background: var(--hav); outline: none; }
+/* Fast nål i kartans mitt: spetsen ligger exakt i mittpunkten */
+#sikte { position: absolute; z-index: 1000; left: 50%; top: 50%; width: 34px; height: 48px; margin: -48px 0 0 -17px; pointer-events: none; }
+.nal svg, #sikte svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.nal { background: none; border: 0; }
+#vattenmarke { position: absolute; z-index: 900; right: 8px; bottom: 8px; height: 22px; opacity: .35; pointer-events: none; }
+.avsandare { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 20px; font-size: .75rem; color: #607585; opacity: .8; }
+.avsandare img { height: 18px; }
 #svarsrad { padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); background: #fff; text-align: center; }
 #facit { max-height: 45%; overflow-y: auto; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: #fff; text-align: center; }
 #omgangsinfo { margin: 0 0 6px; font-weight: 600; }
@@ -41,7 +49,7 @@ tr.jag { background: #e8f4f6; font-weight: 600; }
 @media (min-width: 900px) and (orientation: landscape) {
   #spelskarm { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
   header { grid-area: 1 / 1 / 2 / 3; }
-  #karta { grid-area: 2 / 1 / 3 / 2; }
+  #kartyta { grid-area: 2 / 1 / 3 / 2; }
   #facit { grid-area: 2 / 2 / 3 / 3; width: 380px; max-height: none; }
   #svarsrad { grid-area: 3 / 1 / 4 / 3; }
 }

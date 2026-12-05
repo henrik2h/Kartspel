@@ -26,6 +26,10 @@
           <option value="huvudstader">Huvudstäder</option>
           <option value="stader">Städer</option>
           <option value="lander">Länder</option>
+          <option value="sjoar">Sjöar</option>
+          <option value="berg">Berg</option>
+          <option value="oknar">Öknar</option>
+          <option value="oar">Öar</option>
           <option value="blandat">Blandat</option>
         </select>
       </label>
@@ -33,7 +37,7 @@
         <select id="niva">
           <option value="latt">Lätt</option>
           <option value="medel">Medel</option>
-          <option value="svar">Svår (utan landsgränser)</option>
+          <option value="svar">Svår (utan landsgränser och sjöar)</option>
         </select>
       </label>
       <label>Antal omgångar (10 frågor per omgång)
@@ -45,6 +49,7 @@
       <button id="skapa" disabled>Skapa spel</button>
     </section>
     <p class="dampad liten">Kartdata: Natural Earth. Kändhetsmått: Wikidata.</p>
+    <p class="avsandare"><img src="img/logo-bragu.png" alt=""> Bragu AB</p>
   </main>
 
   <main id="lobby" class="skarm" hidden>
@@ -63,8 +68,13 @@
       <div><div id="raknare" class="liten"></div><div id="fragetext"></div></div>
       <div id="tid"></div>
     </header>
-    <div id="karta"></div>
+    <div id="kartyta">
+      <div id="karta"></div>
+      <div id="sikte" hidden></div>
+      <img id="vattenmarke" src="img/logo-bragu.png" alt="Bragu">
+    </div>
     <div id="svarsrad">
+      <div class="liten dampad">Dra kartan så att nålens spets hamnar rätt. Zooma med två fingrar.</div>
       <span id="status" class="liten"></span>
       <button id="bekrafta">Bekräfta</button>
     </div>
@@ -81,6 +91,7 @@
     <h1 id="vinnare"></h1>
     <section class="kort"><table id="sluttabell"></table></section>
     <button class="lamna">Till startsidan</button>
+    <p class="avsandare"><img src="img/logo-bragu.png" alt=""> Bragu AB</p>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

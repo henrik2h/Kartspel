@@ -1,5 +1,6 @@
-"""Bygger frågefiler och kartlager till data/. Kör: python -I tools/bygg_data.py"""
-import json, math, pathlib
+"""Bygger frågefiler och kartlager till data/. Kör: python -I tools/bygg_data.py
+Manuella ändringar görs i tools/granskning.csv (kolumnerna Åtgärd, Nytt namn, Ny nivå)."""
+import csv, json, math, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, OUT = ROOT / 'data/raw', ROOT / 'data'
 
@@ -79,16 +80,89 @@ for f in sorted((f for f in countries50 if sovereign(f['properties'])), key=lamb
     polys = [[densify(r) for r in poly] for poly in polygons(f['geometry'])]
     countries.append({'n': sv(p), 'lat': p['LABEL_Y'], 'lng': p['LABEL_X'], 'polys': polys})
 
-OUT.mkdir(exist_ok=True)
-save('huvudstader.json', capitals)
-save('stader.json', cities)
-save('lander.json', countries)
-for src, dst in [('ne_50m_land', 'karta-land.json'), ('ne_50m_admin_0_countries', 'karta-granser.json')]:
-    save(dst, {'type': 'FeatureCollection', 'features': [
-        {'type': 'Feature', 'properties': {}, 'geometry': {'type': f['geometry']['type'], 'coordinates': rnd(f['geometry']['coordinates'], 2)}}
-        for f in features(src)]})
+# ---------- Natur: sjöar, berg, öknar, öar ----------
+MIN_SPRAK = 15  # Objekt med färre språkversioner anses för okända
 
-for namn, lista, a, b in [('Huvudstäder', capitals, 60, 130), ('Städer', cities, 150, 450), ('Länder', countries, 60, 130)]:
-    print(f'\n== {namn}: {len(lista)}')
-    for niva, del_ in [('lätt', lista[:a]), ('medel', lista[a:b]), ('svår', lista[b:])]:
-        print(niva, len(del_), ':', ', '.join(i['n'] for i in del_[:25]), '... |', ', '.join(i['n'] for i in del_[-10:]))
+def gemener(name):
+    return [({k.lower(): v for k, v in f['properties'].items()}, f['geometry']) for f in features(name)]
+
+def natur(kallor):
+    """Slår ihop delar med samma Wikidata-id och sorterar efter kändhet."""
+    objekt = {}
+    for lager, klasser in kallor:
+        for p, g in gemener(lager):
+            q = p.get('wikidataid')
+            namn = p.get('name_sv') or p.get('name')
+            if p.get('featurecla') not in klasser or not namn or SITELINKS.get(q, 0) < MIN_SPRAK:
+                continue
+            o = objekt.setdefault(q, {'n': NAMNFIX.get(namn, namn), 'q': q, 'polys': [], 'punkt': None})
+            if g['type'] == 'Point':
+                o['punkt'] = g['coordinates'][:2]
+            else:
+                o['polys'] += polygons(g)
+    ut = []
+    for o in sorted(objekt.values(), key=lambda o: SITELINKS[o['q']], reverse=True):
+        item = {'n': o['n'], 'q': o['q']}
+        if o['polys']:
+            ring = max((p[0] for p in o['polys']), key=len)
+            xs, ys = [c[0] for c in ring], [c[1] for c in ring]
+            item['lng'], item['lat'] = round((min(xs) + max(xs)) / 2, 4), round((min(ys) + max(ys)) / 2, 4)
+            item['polys'] = [[densify(r) for r in poly] for poly in o['polys']]
+        else:
+            item['lng'], item['lat'] = round(o['punkt'][0], 4), round(o['punkt'][1], 4)
+        ut.append(item)
+    return ut
+
+lakes = natur([('ne_10m_lakes', ('Lake', 'Alkaline Lake', 'Reservoir'))])
+mountains = natur([('ne_10m_geography_regions_elevation_points', ('mountain',))])
+deserts = natur([('ne_10m_geography_regions_polys', ('Desert',))])
+islands = natur([('ne_10m_geography_regions_polys', ('Island', 'Island group')),
+                 ('ne_10m_geography_regions_points', ('island', 'island group'))])
+
+# ---------- Nivåer och manuell granskning ----------
+KATEGORIER = [('huvudstader', capitals, 60, 130), ('stader', cities, 150, 450), ('lander', countries, 60, 130),
+              ('sjoar', lakes, 40, 110), ('berg', mountains, 40, 110), ('oknar', deserts, 18, 36), ('oar', islands, 60, 160)]
+GRANSKNING = ROOT / 'tools/granskning.csv'
+FALT = ['Kategori', 'Nyckel', 'Namn', 'Rang', 'Nivå', 'Åtgärd', 'Nytt namn', 'Ny nivå']
+andringar = {}
+if GRANSKNING.exists():
+    with open(GRANSKNING, encoding='utf-8-sig', newline='') as fh:
+        for r in csv.DictReader(fh, delimiter=';'):
+            if r.get('Åtgärd') or r.get('Nytt namn') or r.get('Ny nivå'):
+                andringar[(r['Kategori'], r['Nyckel'])] = r
+
+OUT.mkdir(exist_ok=True)
+rader = []
+for kat, lista, a, b in KATEGORIER:
+    ut = []
+    for rang, item in enumerate(lista, 1):
+        nyckel = f"{item['n']}|{item['lat']:.1f}|{item['lng']:.1f}"
+        r = andringar.get((kat, nyckel), {})
+        niva = 'latt' if rang <= a else 'medel' if rang <= b else 'svar'
+        ny = (r.get('Ny nivå') or '').strip().lower().replace('ä', 'a').replace('å', 'a')
+        rader.append({'Kategori': kat, 'Nyckel': nyckel, 'Namn': item['n'], 'Rang': rang, 'Nivå': niva,
+                      'Åtgärd': r.get('Åtgärd', ''), 'Nytt namn': r.get('Nytt namn', ''), 'Ny nivå': r.get('Ny nivå', '')})
+        if (r.get('Åtgärd') or '').strip().lower() == 'ta bort':
+            continue
+        item = {k: v for k, v in item.items() if k != 'q'}
+        item['niva'] = ny if ny in ('latt', 'medel', 'svar') else niva
+        if (r.get('Nytt namn') or '').strip():
+            item['n'] = r['Nytt namn'].strip()
+        ut.append(item)
+    save(f'{kat}.json', ut)
+    print('  ', {n: sum(i['niva'] == n for i in ut) for n in ('latt', 'medel', 'svar')},
+          '| lätt:', ', '.join(i['n'] for i in ut if i['niva'] == 'latt')[:300])
+
+with open(GRANSKNING, 'w', encoding='utf-8-sig', newline='') as fh:
+    w = csv.DictWriter(fh, FALT, delimiter=';')
+    w.writeheader()
+    w.writerows(rader)
+
+def karta(dst, lager, decimaler):
+    save(dst, {'type': 'FeatureCollection', 'features': [
+        {'type': 'Feature', 'properties': {}, 'geometry': {'type': f['geometry']['type'], 'coordinates': rnd(f['geometry']['coordinates'], decimaler)}}
+        for f in lager if f['geometry']]})
+
+karta('karta-land.json', features('ne_50m_land'), 3)
+karta('karta-granser.json', features('ne_50m_admin_0_countries'), 3)
+karta('karta-sjoar.json', [f for f in features('ne_10m_lakes') if f['properties']['scalerank'] <= 5], 3)

@@ -3,12 +3,16 @@ import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, a
 
 const FARGER = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#00a6c7', '#f032e6', '#9a6324', '#000000', '#808000'];
 const MARGINAL_MS = 1500; // Tid för sena markeringar innan facit räknas
+const STARTVY = { lat: 20, lng: 0, z: 2 };
+const MAXZOOM = 10;
+const SPARINTERVALL_MS = 400;
 const $ = id => document.getElementById(id);
 const lagring = mock ? sessionStorage : localStorage;
 
 let db, kod, spel, slutaLyssna = [], karta, kartlager, markorlager, granslager;
 let vy = '';                 // fas+fråga som kartan är uppritad för
-let fraga = null, gissning = null, last = false, avslutar = false, wakeLock = null;
+let fraga = null, siktar = false, last = false, avslutar = false, wakeLock = null;
+let senastSparad = 0, sparTimer, slutsparad = '';
 
 function el(tag, text, klass) {
   const e = document.createElement(tag);
@@ -59,7 +63,14 @@ async function skapa() {
     kategori: $('kategori').value, niva: $('niva').value,
     omgangar: +$('omgangar').value, sekunder: +$('sekunder').value
   };
-  const fragor = await valjFragor(installningar.kategori, installningar.niva, installningar.omgangar * FRAGOR_PER_OMGANG);
+  let fragor = await valjFragor(installningar.kategori, installningar.niva, installningar.omgangar * FRAGOR_PER_OMGANG);
+  // Små kategorier räcker inte till alla omgångar
+  const omgangar = Math.floor(fragor.length / FRAGOR_PER_OMGANG);
+  if (omgangar < installningar.omgangar) {
+    fel(`Kategorin räcker till ${omgangar} omgång(ar) på den nivån.`);
+    installningar.omgangar = omgangar;
+    fragor = fragor.slice(0, omgangar * FRAGOR_PER_OMGANG);
+  }
   for (let forsok = 0; forsok < 20; forsok++) {
     const k = String(1000 + Math.floor(Math.random() * 9000));
     if (!await db.ta(`games/${k}/host`, db.uid)) continue;
@@ -113,6 +124,7 @@ function ritfel(e) {
 }
 
 function stang() {
+  stoppaSikte();
   slutaLyssna.forEach(f => f());
   slutaLyssna = [];
   vy = '';
@@ -131,52 +143,92 @@ function lamna() {
 function initKarta() {
   if (karta) return;
   karta = L.map('karta', {
-    center: [25, 10], zoom: 2, minZoom: 1, maxZoom: 8, zoomSnap: 0.25,
-    maxBounds: [[-90, -200], [90, 200]], maxBoundsViscosity: 0.8,
-    preferCanvas: true, attributionControl: false
+    center: [STARTVY.lat, STARTVY.lng], zoom: STARTVY.z, minZoom: 1, maxZoom: MAXZOOM,
+    zoomSnap: 0.25, zoomDelta: 0.5, preferCanvas: true, attributionControl: false
   });
   markorlager = L.layerGroup().addTo(karta);
-  karta.on('click', e => markera(e.latlng.wrap()));
+  // Ett tryck flyttar kartan så att nålen hamnar på den tryckta punkten
+  karta.on('click', e => { if (siktar) karta.panTo(e.latlng); });
+  karta.on('move', () => sparaSnart());
+  karta.on('moveend', () => {
+    const c = karta.getCenter();
+    const inom = L.latLng(Math.max(-85, Math.min(85, c.lat)), Math.max(-180, Math.min(180, c.lng)));
+    if (!inom.equals(c)) karta.panTo(inom, { animate: false });
+    sparaSnart();
+  });
 }
 
 async function ritaBakgrund() {
-  const namn = spel.settings.niva === 'svar' ? 'karta-land' : 'karta-granser';
+  const svar = spel.settings.niva === 'svar';
+  const namn = svar ? 'karta-land' : 'karta-granser';
   if (kartlager === namn) return;
-  const geo = await ladda(namn);
+  const [geo, sjoar] = await Promise.all([ladda(namn), svar ? null : ladda('karta-sjoar')]);
   granslager?.remove();
-  granslager = L.geoJSON(geo, {
-    interactive: false,
-    style: { fillColor: '#f1ead8', fillOpacity: 1, color: '#8a8470', weight: 0.8 }
-  }).addTo(karta);
-  granslager.bringToBack();
+  const lager = [L.geoJSON(geo, { interactive: false, style: { fillColor: '#f1ead8', fillOpacity: 1, color: '#8a8470', weight: 0.8 } })];
+  if (sjoar) lager.push(L.geoJSON(sjoar, { interactive: false, style: { fillColor: '#bcdcea', fillOpacity: 1, color: '#7fa9bd', weight: 0.6 } }));
+  granslager = L.layerGroup(lager).addTo(karta);
   kartlager = namn;
 }
 
+// Droppformad nål. Spetsen är den punkt som räknas.
+const nalSvg = farg => `<svg viewBox="0 0 34 48"><path d="M17 48C14 38 2 28 2 16a15 15 0 1 1 30 0c0 12-12 22-15 32z" fill="${farg}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>`;
+
 function nal(latlng, farg, etikett) {
-  const m = L.circleMarker(latlng, { radius: 8, color: '#fff', weight: 2, fillColor: farg, fillOpacity: 1, interactive: false })
-    .addTo(markorlager);
-  if (etikett) m.bindTooltip(el('span', etikett), { permanent: true, direction: 'top', offset: [0, -6] });
+  const icon = L.divIcon({ className: 'nal', html: nalSvg(farg), iconSize: [28, 40], iconAnchor: [14, 40] });
+  const m = L.marker(latlng, { icon, interactive: false, keyboard: false }).addTo(markorlager);
+  if (etikett) m.bindTooltip(el('span', etikett), { permanent: true, direction: 'top', offset: [0, -40] });
   return m;
 }
 
-function markera(p) {
-  if (spel?.state.fas !== 'fraga' || last || kvarMs() <= 0) return;
-  gissning = { lat: +p.lat.toFixed(4), lng: +p.lng.toFixed(4) };
+function siktpunkt() {
+  const c = karta.getCenter().wrap();
+  return { lat: +Math.max(-85, Math.min(85, c.lat)).toFixed(5), lng: +c.lng.toFixed(5), z: +karta.getZoom().toFixed(2) };
+}
+
+function spara() {
+  clearTimeout(sparTimer);
+  sparTimer = null;
+  if (!siktar || spel?.state.fas !== 'fraga') return Promise.resolve();
+  senastSparad = Date.now();
+  return db.satt(`answers/${kod}/${qk()}/${db.uid}`, siktpunkt()).catch(e => {
+    if (kvarMs() > 0) { console.error(e); fel('Markeringen kunde inte sparas.'); }
+  });
+}
+
+// Begränsar antalet skrivningar medan kartan dras
+function sparaSnart() {
+  if (!siktar || sparTimer) return;
+  sparTimer = setTimeout(spara, Math.max(0, SPARINTERVALL_MS - (Date.now() - senastSparad)));
+}
+
+function stoppaSikte() {
+  siktar = false;
+  clearTimeout(sparTimer);
+  sparTimer = null;
+  $('sikte').hidden = true;
+}
+
+// Efter bekräftelse sitter nålen fast på kartan, som sedan kan flyttas fritt
+function fastNal(p) {
+  stoppaSikte();
   markorlager.clearLayers();
-  nal([gissning.lat, gissning.lng], jag().farg);
-  $('bekrafta').disabled = false;
-  // Sparas direkt så att en obekräftad markering räknas när tiden går ut.
-  db.satt(`answers/${kod}/${qk()}/${db.uid}`, gissning).catch(() => fel('Markeringen kunde inte sparas.'));
+  nal([p.lat, p.lng], jag().farg);
 }
 
 async function bekrafta() {
-  if (!gissning || last) return;
-  last = true;
+  if (!siktar || last) return;
+  const p = siktpunkt();
   $('bekrafta').disabled = true;
+  await spara();
+  last = true;
+  fastNal(p);
   try {
     await db.satt(`games/${kod}/locked/${qk()}/${db.uid}`, true);
   } catch (e) {
     last = false;
+    markorlager.clearLayers();
+    $('sikte').hidden = false;
+    siktar = true;
     $('bekrafta').disabled = false;
     throw e;
   }
@@ -224,7 +276,11 @@ function tick() {
   const kvar = kvarMs();
   $('tid').textContent = Math.max(0, Math.min(spel.settings.sekunder, Math.ceil(kvar / 1000)));
   $('tid').classList.toggle('bradskar', kvar < 6000);
-  if (kvar <= 0) $('bekrafta').disabled = true;
+  if (kvar <= 0) {
+    $('bekrafta').disabled = true;
+    // Sista läget skickas när tiden går ut
+    if (siktar && slutsparad !== `${kod}-${qk()}`) { slutsparad = `${kod}-${qk()}`; spara(); }
+  }
   if (arVard()) {
     const alla = spelare().every(s => spel.locked?.[qk()]?.[s.uid]);
     if (alla || kvar <= -MARGINAL_MS) raknaFacit();
@@ -242,7 +298,7 @@ async function rita() {
   if (byte) {
     vy = nyVy;
     fraga = null;
-    gissning = null;
+    stoppaSikte();
     last = !!spel.locked?.[qk()]?.[db.uid];
     $('facit').hidden = fas !== 'facit';
     $('svarsrad').hidden = fas !== 'fraga';
@@ -259,13 +315,18 @@ async function rita() {
     $('raknare').textContent = `Omgång ${omg}/${spel.settings.omgangar} · Fråga ${index % FRAGOR_PER_OMGANG + 1}/${FRAGOR_PER_OMGANG}`;
     $('fragetext').textContent = `${KATEGORIER[fraga.kategori].rubrik}: ${fraga.visningsnamn}`;
     if (fas === 'fraga') {
-      karta.setView([25, 10], 2, { animate: false });
-      // Återställ markering efter omladdning
+      // Tidigare läge återställs efter omladdning, annars startvyn
       const tidigare = await db.hamta(`answers/${kod}/${qk()}/${db.uid}`).catch(() => null);
-      if (tidigare && !gissning && vy === nyVy) {
-        gissning = tidigare;
-        nal([tidigare.lat, tidigare.lng], jag().farg);
-        $('bekrafta').disabled = last;
+      if (vy !== nyVy) return;
+      const p = tidigare || STARTVY;
+      karta.setView([p.lat, p.lng], p.z || STARTVY.z, { animate: false });
+      if (last) fastNal(p);
+      else {
+        $('sikte').innerHTML = nalSvg(jag().farg);
+        $('sikte').hidden = false;
+        siktar = true;
+        $('bekrafta').disabled = false;
+        spara(); // Alla har en markering från start
       }
     }
   }
@@ -284,7 +345,7 @@ function ritaFacit() {
   const r = spel.results?.[qk()] || {};
   const punkter = [];
 
-  $('facitrubrik').textContent = fraga.kategori === 'lander' ? fraga.n : `${fraga.n}, ${fraga.land}`;
+  $('facitrubrik').textContent = fraga.land ? `${fraga.n}, ${fraga.land}` : fraga.n;
   const total = Object.fromEntries(stallning(index).map(s => [s.uid, s.summa]));
   const rader = spelare().sort((a, b) => total[b.uid] - total[a.uid]).map(s => {
     const g = r[s.uid];
@@ -303,7 +364,7 @@ function ritaFacit() {
   if (fraga.polys) {
     const ringar = fraga.polys.map(p => p.map(ring => ring.map(([x, y]) => [y, x])));
     L.polygon(ringar, { color: '#0a7d32', weight: 2, fillColor: '#2fbf5f', fillOpacity: 0.6, interactive: false }).addTo(markorlager);
-    punkter.push([fraga.lat, fraga.lng]);
+    for (const ring of ringar) punkter.push(...ring[0]);
   }
   for (const s of spelare()) {
     const g = r[s.uid];
@@ -313,7 +374,7 @@ function ritaFacit() {
     punkter.push([g.lat, g.lng]);
   }
   if (!fraga.polys) punkter.push([fraga.lat, fraga.lng]);
-  karta.fitBounds(L.latLngBounds(punkter).pad(0.25), { maxZoom: 5, animate: false });
+  karta.fitBounds(L.latLngBounds(punkter).pad(0.25), { maxZoom: 7, animate: false });
   for (const s of spelare()) {
     const g = r[s.uid];
     if (g?.lat !== undefined) nal([g.lat, g.lng], s.farg, s.namn);
