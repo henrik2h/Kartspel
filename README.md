@@ -21,4 +21,6 @@ Flerspelarspel där upp till 10 spelare markerar geografiska lägen på sin mobi
 ## Källor
 Floder och kompletterande berg: namn och koordinater från Wikidata (`tools/hamta_wikidata_objekt.py`).
 
+Sevärdheter: Wikidata (`tools/hamta_sevardheter.py`). Svenska orter: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
+
 Kartdata: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Kändhetsmått: antal språkversioner enligt [Wikidata](https://www.wikidata.org/) (CC0).

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
   <title>Kartspel</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
@@ -31,7 +32,10 @@
           <option value="berg">Berg</option>
           <option value="oknar">Öknar</option>
           <option value="oar">Öar</option>
-          <option value="blandat">Blandat</option>
+          <option value="sevardheter">Sevärdheter</option>
+          <option value="blandat">Blandat (världen)</option>
+          <option value="sverige">Sverige (mix)</option>
+          <option value="sevsverige">Svenska sevärdheter</option>
         </select>
       </label>
       <label>Svårighetsgrad
@@ -49,7 +53,7 @@
       </label>
       <button id="skapa" disabled>Skapa spel</button>
     </section>
-    <p class="dampad liten">Kartdata: Natural Earth. Kändhetsmått: Wikidata.</p>
+    <p class="dampad liten">Kartdata: Natural Earth. Namn och kändhetsmått: Wikidata. Svenska orter: GeoNames (CC BY 4.0).</p>
     <p class="avsandare"><img src="img/logo-bragu.png" alt=""> Bragu AB</p>
   </main>
 
@@ -65,24 +69,24 @@
   </main>
 
   <div id="spelskarm" class="skarm" hidden>
-    <header>
-      <div><div id="raknare" class="liten"></div><div id="fragetext"></div></div>
-      <div id="tid"></div>
-    </header>
     <div id="kartyta">
       <div id="karta"></div>
       <div id="sikte" hidden></div>
       <img id="vattenmarke" src="img/logo-bragu.png" alt="Bragu">
     </div>
-    <div id="svarsrad">
-      <div class="liten dampad">Dra kartan så att nålens spets hamnar rätt. Zooma med två fingrar.</div>
-      <span id="status" class="liten"></span>
-      <button id="bekrafta">Bekräfta</button>
+    <header id="topp" class="glas">
+      <div><div id="raknare" class="liten"></div><div id="fragetext"></div></div>
+      <div id="klocka"><span id="tid"></span><span id="klara"></span></div>
+    </header>
+    <div id="svarsrad" class="glas">
+      <div id="tips" class="liten dampad">Dra kartan så att nålens spets hamnar rätt.</div>
+      <button id="bekrafta">Lås svar</button>
+      <button id="andra" class="sekundar" hidden>Ändra svar</button>
     </div>
-    <div id="facit" hidden>
+    <div id="facit" class="glas" hidden>
       <h2 id="facitrubrik"></h2>
       <p id="omgangsinfo"></p>
-      <table id="facittabell"></table>
+      <div id="facitlista" class="resultat"></div>
       <button id="nasta">Nästa fråga</button>
       <p id="vantar" class="dampad">Väntar på skaparen…</p>
     </div>
@@ -90,7 +94,7 @@
 
   <main id="slut" class="skarm" hidden>
     <h1 id="vinnare"></h1>
-    <section class="kort"><table id="sluttabell"></table></section>
+    <section class="kort"><div id="slutlista" class="resultat"></div></section>
     <button class="lamna">Till startsidan</button>
     <p class="avsandare"><img src="img/logo-bragu.png" alt=""> Bragu AB</p>
   </main>

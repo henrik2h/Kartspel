@@ -8,7 +8,10 @@ export const KATEGORIER = {
   sjoar: { namn: 'Sjöar', rubrik: 'Sjö' },
   berg: { namn: 'Berg', rubrik: 'Berg' },
   oknar: { namn: 'Öknar', rubrik: 'Öken' },
-  oar: { namn: 'Öar', rubrik: 'Ö' }
+  oar: { namn: 'Öar', rubrik: 'Ö' },
+  sevardheter: { namn: 'Sevärdheter', rubrik: 'Sevärdhet' },
+  sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
+  sverige: { namn: 'Sverige (mix)', rubrik: 'Sverige', sverige: true }
 };
 export const NIVAER = { latt: 'Lätt', medel: 'Medel', svar: 'Svår' };
 
@@ -31,13 +34,16 @@ function blanda(a) {
 
 // Returnerar [{k: kategori, i: index}] utan upprepade namn.
 export async function valjFragor(kategori, niva, antal) {
-  const valda = kategori === 'blandat' ? Object.keys(KATEGORIER) : [kategori];
+  const valda = kategori === 'blandat' ? Object.keys(KATEGORIER).filter(k => !KATEGORIER[k].sverige) : [kategori];
   const pooler = [];
   for (const k of valda) {
     const lista = await ladda(k);
-    pooler.push(blanda(lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva })).filter(x => x.niva === niva)));
+    const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva);
+    // Blandade listor delas upp per typ så att ingen typ dominerar
+    for (const typ of new Set(urval.map(x => x.typ))) pooler.push(blanda(urval.filter(x => x.typ === typ)));
   }
   const namn = new Set(), ut = [];
+  blanda(pooler);
   for (let varv = 0; ut.length < antal && pooler.some(p => p.length); varv++) {
     const f = pooler[varv % pooler.length].pop();
     if (f && !namn.has(f.n)) { namn.add(f.n); ut.push({ k: f.k, i: f.i }); }
@@ -98,4 +104,5 @@ export function avstand(fraga, lat, lng) {
   return { km: bast, mal };
 }
 
-export const poang = d => Math.round(1000 * Math.exp(-d / 1500));
+// Strängare poängskala på Sverigekartan
+export const poang = (d, kategori) => Math.round(1000 * Math.exp(-d / (KATEGORIER[kategori]?.sverige ? 200 : 1500)));
