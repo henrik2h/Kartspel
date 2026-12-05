@@ -14,7 +14,12 @@
   <main id="start" class="skarm">
     <h1>Kartspel</h1>
     <p id="anslutning" class="dampad">Ansluter…</p>
-    <label>Ditt namn (krävs vid spel med andra) <input id="namn" maxlength="16" autocomplete="nickname"></label>
+    <div id="pagaende" class="kort" hidden>
+        <h2 id="pagaendetext"></h2>
+        <button id="aterga">Återgå till spelet</button>
+        <button id="glom" class="sekundar">Lämna det och börja om</button>
+      </div>
+      <label>Ditt namn (krävs vid spel med andra) <input id="namn" maxlength="16" autocomplete="nickname"></label>
     <section class="kort">
       <h2>Gå med i spel</h2>
       <label>Spelkod <input id="kod" inputmode="numeric" maxlength="4"></label>
@@ -79,7 +84,7 @@
     <header id="topp" class="glas">
       <div><div id="raknare" class="liten"></div><div id="fragetext"></div></div>
       <div id="klocka"><span id="tid"></span><span id="klara"></span></div>
-      <button id="avsluta" class="lank lamna" hidden>Avsluta</button>
+      <button id="avsluta" class="lank">Avsluta</button>
     </header>
     <div id="svarsrad" class="glas">
       <div id="tips" class="liten dampad">Dra kartan så att nålens spets hamnar rätt.</div>

@@ -134,9 +134,9 @@ async function gaMed() {
 
 function oppna(k) {
   stang();
+  $('pagaende').hidden = true;
   kod = k;
   if (!solo) lagring.setItem('kartspel-kod', k);
-  $('avsluta').hidden = !solo;
   slutaLyssna.push(db.lyssna(`games/${k}`, g => {
     if (!g) return lamna();
     spel = g;
@@ -166,6 +166,42 @@ function lamna() {
   if (solo) { solo = false; db = natdb; }
   else lagring.removeItem('kartspel-kod');
   visa('start');
+}
+
+// Skaparen styr spelet: lämnar den, avslutas spelet för alla
+async function avslutaForAlla(k, g) {
+  if (g?.host !== db.uid || !g.state || g.state.fas === 'slut') return;
+  await db.uppdatera(`games/${k}`, { 'state/fas': 'slut' }).catch(e => console.error(e));
+}
+
+async function overge() {
+  const k = kod, g = spel, ensam = solo;
+  lamna();
+  if (!ensam) await avslutaForAlla(k, g);
+}
+
+async function avbryt() {
+  if (!solo && !confirm(arVard() ? 'Avsluta spelet för alla spelare?' : 'Lämna spelet?')) return;
+  await overge();
+}
+
+// Ett oavslutat spel öppnas inte automatiskt, utan spelaren får välja
+async function visaPagaende(lankkod) {
+  const sparad = lagring.getItem('kartspel-kod');
+  if (!sparad) return;
+  const g = await db.hamta(`games/${sparad}`).catch(() => undefined);
+  if (g === undefined || kod) return;
+  if (!g?.players?.[db.uid] || !g.state || g.state.fas === 'slut') return lagring.removeItem('kartspel-kod');
+  if (lankkod && lankkod !== sparad) return;
+  $('pagaendetext').textContent = `Du har ett oavslutat spel (${sparad})`;
+  $('pagaende').hidden = false;
+  $('aterga').onclick = () => oppna(sparad);
+  $('glom').onclick = async () => {
+    $('pagaende').hidden = true;
+    lagring.removeItem('kartspel-kod');
+    $('kod').value = '';
+    await avslutaForAlla(sparad, g);
+  };
 }
 
 // ---------- Karta ----------
@@ -504,7 +540,8 @@ function ritaSlut() {
   visa('slut');
   const s = stallning();
   const max = spel.questions.length * 1000;
-  $('vinnare').textContent = solo ? `${s[0].summa.toLocaleString('sv-SE')} av ${max.toLocaleString('sv-SE')} poäng`
+  const iFortid = !solo && Object.keys(spel.results || {}).length < spel.questions.length;
+  $('vinnare').textContent = iFortid ? 'Spelet avslutades i förtid' : solo ? `${s[0].summa.toLocaleString('sv-SE')} av ${max.toLocaleString('sv-SE')} poäng`
     : s.length > 1 && s[0].summa === s[1].summa ? 'Delad seger!' : `${s[0].namn} vinner!`;
   resultatkort($('slutlista'), s);
 }
@@ -537,7 +574,8 @@ async function start() {
   koppla('dela', dela);
   koppla('andra', andra);
   koppla('solo', spelaSjalv);
-  document.querySelectorAll('.lamna').forEach(b => b.onclick = lamna);
+  document.querySelectorAll('.lamna').forEach(b => b.onclick = overge);
+  $('avsluta').onclick = avbryt;
   setInterval(tick, 250);
   $('solo').disabled = false;
   try {
@@ -550,12 +588,7 @@ async function start() {
   if (!solo) db = natdb;
   $('anslutning').textContent = mock ? 'Testläge: simulerad databas' : '';
   $('skapa').disabled = $('gamed').disabled = false;
-  // Återanslut till pågående spel efter omladdning
-  const sparad = lagring.getItem('kartspel-kod');
-  if (!solo && sparad && (!lankkod || lankkod === sparad)) {
-    const g = await db.hamta(`games/${sparad}`).catch(() => null);
-    if (g?.players?.[db.uid] && g.state?.fas !== 'slut') oppna(sparad);
-  }
+  if (!solo) await visaPagaende(lankkod);
 }
 
 start();
