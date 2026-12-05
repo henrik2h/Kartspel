@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#292c33">
   <title>Kartspel</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
@@ -12,54 +12,47 @@
   <div id="fel" role="alert" hidden></div>
 
   <main id="start" class="skarm">
-    <h1>Kartspel</h1>
-    <p id="anslutning" class="dampad">Ansluter…</p>
+    <h1 class="titel">Kartspel</h1>
+    <p id="anslutning" class="dampad liten">Ansluter…</p>
+    <div class="vaxel" role="group" aria-label="Spelläge">
+      <button type="button" id="lage-med">Med andra</button>
+      <button type="button" id="lage-ensam">Ensamspel</button>
+    </div>
     <div id="pagaende" class="kort" hidden>
-        <h2 id="pagaendetext"></h2>
-        <button id="aterga">Återgå till spelet</button>
-        <button id="glom" class="sekundar">Lämna det och börja om</button>
-      </div>
-      <label>Ditt namn (krävs vid spel med andra) <input id="namn" maxlength="16" autocomplete="nickname"></label>
-    <section class="kort">
-      <h2>Gå med i spel</h2>
-      <label>Spelkod <input id="kod" inputmode="numeric" maxlength="4"></label>
-      <button id="gamed" disabled>Gå med</button>
-    </section>
-    <section class="kort">
-      <h2>Nytt spel</h2>
-      <label>Kategori
-        <select id="kategori">
-          <option value="huvudstader">Huvudstäder</option>
-          <option value="stader">Städer</option>
-          <option value="lander">Länder</option>
-          <option value="floder">Floder</option>
-          <option value="sjoar">Sjöar</option>
-          <option value="berg">Berg</option>
-          <option value="oknar">Öknar</option>
-          <option value="oar">Öar</option>
-          <option value="sevardheter">Sevärdheter</option>
-          <option value="blandat">Blandat (världen)</option>
-          <option value="sverige">Sverige (mix)</option>
-          <option value="sevsverige">Svenska sevärdheter</option>
-        </select>
-      </label>
-      <label>Svårighetsgrad
-        <select id="niva">
-          <option value="latt">Lätt</option>
-          <option value="medel">Medel</option>
-          <option value="svar">Svår (utan landsgränser, sjöar och floder)</option>
-        </select>
-      </label>
-      <label>Antal omgångar (10 frågor per omgång)
-        <select id="omgangar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
-      </label>
-      <label>Tid per fråga: <b><span id="sekundvarde">30</span> s</b>
-        <input id="sekunder" type="range" min="20" max="60" step="5" value="30">
-      </label>
-      <label class="kryss"><input id="tidsgrans" type="checkbox"> Använd tidsgränsen även när jag spelar själv</label>
-      <button id="solo" disabled>Spela själv</button>
-      <button id="skapa" class="sekundar" disabled>Skapa spel med andra</button>
-    </section>
+      <h2 id="pagaendetext"></h2>
+      <button id="aterga">Återgå till spelet</button>
+      <button id="glom" class="sekundar">Lämna det och börja om</button>
+    </div>
+    <div id="medandra">
+      <section class="kort">
+        <label>Ditt namn <input id="namn" maxlength="16" autocomplete="nickname"></label>
+        <label for="kod">Gå med i spel</label>
+        <div class="kodrad">
+          <input id="kod" inputmode="numeric" maxlength="4" placeholder="Spelkod">
+          <button id="gamed" disabled>Gå med</button>
+        </div>
+      </section>
+      <p class="avdelare">eller skapa ett nytt spel</p>
+    </div>
+
+    <div class="rubrikrad"><h2>Kategorier</h2><span id="katantal" class="dampad liten"></span></div>
+    <p class="dampad liten hjalp">Spelas i den ordning du väljer, 10 frågor per kategori.</p>
+    <div id="kat-varlden" class="rutnat"></div>
+    <p class="underrubrik">Sverige</p>
+    <div id="kat-sverige" class="rutnat"></div>
+
+    <div class="rubrikrad"><h2>Svårighetsgrad</h2></div>
+    <div id="nivaer" class="rutnat"></div>
+    <p id="nivatips" class="dampad liten" hidden>Utan landsgränser, sjöar och floder.</p>
+
+    <div class="rubrikrad"><h2>Tid per fråga</h2></div>
+    <div id="tider" class="rutnat tider"></div>
+
+    <div class="startrad">
+      <p id="summering"></p>
+      <button id="solo" disabled>Starta ensamspel</button>
+      <button id="skapa" disabled>Skapa spel</button>
+    </div>
     <p class="dampad liten">Kartdata: Natural Earth. Namn och kändhetsmått: Wikidata. Svenska orter: GeoNames (CC BY 4.0).</p>
     <p class="avsandare"><img src="img/logo-bragu.png" alt=""> Bragu AB</p>
   </main>

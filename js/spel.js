@@ -32,23 +32,22 @@ function blanda(a) {
   return a;
 }
 
-// Returnerar [{k: kategori, i: index}] utan upprepade namn.
-export async function valjFragor(kategori, niva, antal) {
-  const valda = kategori === 'blandat' ? Object.keys(KATEGORIER).filter(k => !KATEGORIER[k].sverige) : [kategori];
-  const pooler = [];
-  for (const k of valda) {
+// Returnerar [{k: kategori, i: index}] utan upprepade namn: alla frågor i en kategori, sedan nästa, i vald ordning.
+export async function valjFragor(kategorier, niva, perKategori) {
+  const namn = new Set(), ut = [];
+  for (const k of kategorier) {
     const lista = await ladda(k);
     const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva);
-    // Blandade listor delas upp per typ så att ingen typ dominerar
-    for (const typ of new Set(urval.map(x => x.typ))) pooler.push(blanda(urval.filter(x => x.typ === typ)));
+    // Blandade listor varvas per typ så att ingen typ dominerar
+    const typer = blanda([...new Set(urval.map(x => x.typ))].map(typ => blanda(urval.filter(x => x.typ === typ))));
+    const valda = [];
+    for (let v = 0; valda.length < perKategori && typer.some(t => t.length); v++) {
+      const f = typer[v % typer.length].pop();
+      if (f && !namn.has(f.n)) { namn.add(f.n); valda.push({ k: f.k, i: f.i }); }
+    }
+    ut.push(...blanda(valda));
   }
-  const namn = new Set(), ut = [];
-  blanda(pooler);
-  for (let varv = 0; ut.length < antal && pooler.some(p => p.length); varv++) {
-    const f = pooler[varv % pooler.length].pop();
-    if (f && !namn.has(f.n)) { namn.add(f.n); ut.push({ k: f.k, i: f.i }); }
-  }
-  return blanda(ut);
+  return ut;
 }
 
 export async function hamtaFraga({ k, i }) {

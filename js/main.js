@@ -1,5 +1,6 @@
 import { anslut, mock, soloDb } from './db.js';
 import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, avstand, poang } from './spel.js';
+import { initStartsida, lasInstallningar } from './startsida.js';
 
 // Spelarfärger som syns mot mörk karta. Grönt är reserverat för rätt svar och låst nål.
 const FARGER = ['#ff5a5f', '#60a5fa', '#fb923c', '#c084fc', '#22d3ee', '#f472b6', '#fde047', '#f8fafc', '#b45309', '#fda4af'];
@@ -7,7 +8,8 @@ const GRON = '#10b981';
 const MARGINAL_MS = 1500; // Tid för sena markeringar innan facit räknas
 const VARLDSVY = { lat: 20, lng: 0, z: 2 };
 const SVERIGEVY = { lat: 62.5, lng: 17, z: 4.25 };
-const paSverigekartan = () => !!KATEGORIER[spel.settings.kategori]?.sverige;
+// Kartan följer den aktuella frågans kategori, eftersom ett spel kan blanda Sverige och världen
+const paSverigekartan = () => !!KATEGORIER[spel.questions[spel.state.index].k]?.sverige;
 const startvy = () => paSverigekartan() ? SVERIGEVY : VARLDSVY;
 const MAXZOOM = 10;
 const SPARINTERVALL_MS = 400;
@@ -54,27 +56,18 @@ function stallning(tillOchMed = Infinity) {
 }
 
 // ---------- Start, skapa och gå med ----------
-function lasInstallningar() {
-  return {
-    kategori: $('kategori').value, niva: $('niva').value,
-    omgangar: +$('omgangar').value, sekunder: +$('sekunder').value
-  };
-}
-
+// En omgång per kategori, i den ordning de valdes
 async function valjSpelfragor(installningar) {
-  const fragor = await valjFragor(installningar.kategori, installningar.niva, installningar.omgangar * FRAGOR_PER_OMGANG);
-  // Små kategorier räcker inte till alla omgångar
-  const omgangar = Math.floor(fragor.length / FRAGOR_PER_OMGANG);
-  if (omgangar >= installningar.omgangar) return fragor;
-  fel(`Kategorin räcker till ${omgangar} omgång(ar) på den nivån.`);
-  installningar.omgangar = omgangar;
-  return fragor.slice(0, omgangar * FRAGOR_PER_OMGANG);
+  const fragor = await valjFragor(installningar.kategori.split(','), installningar.niva, FRAGOR_PER_OMGANG);
+  if (fragor.length) return fragor;
+  fel('Hittar inga frågor på den nivån.');
+  return null;
 }
 
 async function spelaSjalv() {
   const installningar = lasInstallningar();
-  if (!$('tidsgrans').checked) installningar.sekunder = 0; // 0 = ingen tidsgräns
   const fragor = await valjSpelfragor(installningar);
+  if (!fragor) return;
   stang();
   solo = true;
   db = soloDb();
@@ -98,6 +91,7 @@ async function skapa() {
   if (!namn) return;
   const installningar = lasInstallningar();
   const fragor = await valjSpelfragor(installningar);
+  if (!fragor) return;
   for (let forsok = 0; forsok < 20; forsok++) {
     const k = String(1000 + Math.floor(Math.random() * 9000));
     if (!await db.ta(`games/${k}/host`, db.uid)) continue;
@@ -232,9 +226,9 @@ async function ritaBakgrund() {
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
   const [land, sjoar, floder] = await Promise.all(filer.map(f => f && ladda(f)));
   const yta = (geo, style) => L.geoJSON(geo, { interactive: false, style });
-  const LAND = '#26334d', VATTEN = '#0b1222', STRAND = '#4b6285';
+  const LAND = '#3b404a', VATTEN = '#202329', STRAND = '#5f6978';
   // Svår nivå på Sverigekartan: kantlinje i landfärgen döljer gränserna
-  const lager = [yta(land, { fillColor: LAND, fillOpacity: 1, color: sverige && svar ? LAND : '#7587a8', weight: 0.8 })];
+  const lager = [yta(land, { fillColor: LAND, fillOpacity: 1, color: sverige && svar ? LAND : '#8a93a3', weight: 0.8 })];
   if (floder) lager.push(yta(floder, { color: STRAND, weight: 0.9, fill: false }));
   if (sjoar) lager.push(yta(sjoar, { fillColor: VATTEN, fillOpacity: 1, color: STRAND, weight: 0.7 }));
   granslager?.remove();
@@ -390,6 +384,15 @@ function tick() {
 }
 
 // ---------- Uppritning ----------
+function omgang(index) {
+  const kategorier = spel.settings.kategori.split(','), k = spel.questions[index].k;
+  const egna = spel.questions.map((q, i) => ({ ...q, i })).filter(q => q.k === k);
+  return {
+    namn: KATEGORIER[k].namn, nr: kategorier.indexOf(k) + 1, antal: kategorier.length,
+    fraga: egna.findIndex(q => q.i === index) + 1, fragor: egna.length
+  };
+}
+
 async function rita() {
   const { fas, index } = spel.state;
   if (fas === 'lobby') return ritaLobby();
@@ -414,8 +417,8 @@ async function rita() {
     if (vy !== nyVy) return;
     fraga = q;
     karta.invalidateSize();
-    const omg = Math.floor(index / FRAGOR_PER_OMGANG) + 1;
-    $('raknare').textContent = `Omgång ${omg}/${spel.settings.omgangar} · Fråga ${index % FRAGOR_PER_OMGANG + 1}/${FRAGOR_PER_OMGANG}`;
+    const o = omgang(index);
+    $('raknare').textContent = `${o.namn} ${o.nr}/${o.antal} · Fråga ${o.fraga}/${o.fragor}`;
     $('fragetext').textContent = `${fraga.typ || KATEGORIER[fraga.kategori].rubrik}: ${fraga.visningsnamn}`;
     if (fas === 'fraga') {
       // Tidigare läge återställs efter omladdning, annars startvyn
@@ -450,10 +453,10 @@ function ritaFacit() {
   resultatkort($('facitlista'), rader, stallning(index - 1).map(s => s.uid));
 
   const sista = index + 1 >= spel.questions.length;
-  const omgangSlut = (index + 1) % FRAGOR_PER_OMGANG === 0;
-  $('omgangsinfo').textContent = omgangSlut && !sista ? `Omgång ${(index + 1) / FRAGOR_PER_OMGANG} är klar.` : '';
+  const omgangSlut = !sista && spel.questions[index + 1].k !== spel.questions[index].k;
+  $('omgangsinfo').textContent = omgangSlut ? `${omgang(index).namn} är klar. Nästa: ${omgang(index + 1).namn}.` : '';
   $('nasta').hidden = !arVard();
-  $('nasta').textContent = sista ? 'Visa slutresultat' : omgangSlut ? 'Starta nästa omgång' : 'Nästa fråga';
+  $('nasta').textContent = sista ? 'Visa slutresultat' : omgangSlut ? 'Starta nästa kategori' : 'Nästa fråga';
   $('vantar').hidden = arVard();
   karta.invalidateSize();
 
@@ -526,7 +529,8 @@ function ritaLobby() {
   visa('lobby');
   const i = spel.settings;
   $('lobbykod').textContent = kod;
-  $('lobbyinfo').textContent = `${KATEGORIER[i.kategori]?.namn || 'Blandat'} · ${NIVAER[i.niva]} · ${i.omgangar} omgång${i.omgangar > 1 ? 'ar' : ''} · ${i.sekunder} s per fråga`;
+  const kategorier = i.kategori.split(',').map(k => KATEGORIER[k]?.namn).filter(Boolean).join(' → ');
+  $('lobbyinfo').textContent = `${kategorier} · ${NIVAER[i.niva]} · ${FRAGOR_PER_OMGANG} frågor per kategori · ${i.sekunder} s per fråga`;
   $('spelarlista').replaceChildren(...spelare().map(s => {
     const li = el('li');
     li.append(prick(s.farg), s.namn + (s.uid === spel.host ? ' (skapare)' : ''));
@@ -559,7 +563,7 @@ async function start() {
   $('namn').value = mock ? '' : localStorage.getItem('kartspel-namn') || '';
   const lankkod = new URLSearchParams(location.search).get('kod');
   if (lankkod) $('kod').value = lankkod;
-  $('sekunder').oninput = e => $('sekundvarde').textContent = e.target.value;
+  initStartsida({ fel, inbjuden: !!lankkod });
   const koppla = (knapp, f) => $(knapp).onclick = async () => {
     $(knapp).disabled = true;
     let ok = false;
