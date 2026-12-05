@@ -1,6 +1,6 @@
 # Kartspel
 
-Geografispel där man markerar lägen på sin mobil eller padda: ensam ("Spela själv") eller i tävlan med upp till 10 spelare. Välj 1–5 kategorier som spelas i vald ordning, 10 frågor per kategori.
+Geografispel där man markerar lägen på sin mobil eller padda: ensam ("Spela själv") eller i tävlan med upp till 10 spelare. Välj 1–5 världskategorier (spelas i vald ordning) eller en Sverigekategori, 10 frågor per kategori.
 
 **Spela:** https://henrik2h.github.io/Kartspel/
 

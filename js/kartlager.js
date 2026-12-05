@@ -1,0 +1,122 @@
+// Bakgrundskarta ritad som rutor (canvas). Geometrin projiceras en gång och återanvänds,
+// så att panorering och zoom bara flyttar färdiga bilder i stället för att rita om allt.
+const RUTA = 256;
+// Detaljnivåer: [högsta zoom, minsta punktavstånd] där världen är 256 enheter bred (ca 1 bildpunkt)
+const NIVAER = [[2, 0.2], [4, 0.06], [6, 0.015], [Infinity, 0]];
+const BUDGET_MS = 10;      // ritid per bildruta innan skärmen får uppdateras
+
+function projicera([lng, lat]) {
+  const s = Math.sin(Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180);
+  return [(lng + 180) / 360 * RUTA, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * RUTA];
+}
+
+function forenkla(punkter, steg) {
+  if (!steg) return punkter;
+  const ut = [punkter[0]];
+  for (let i = 1; i < punkter.length - 1; i++) {
+    const [x, y] = punkter[i], [fx, fy] = ut[ut.length - 1];
+    if (Math.abs(x - fx) + Math.abs(y - fy) >= steg) ut.push(punkter[i]);
+  }
+  ut.push(punkter[punkter.length - 1]);
+  return ut;
+}
+
+// En form per yta (med hål) eller linje, med omslutande rektangel för snabb sållning
+function form(delar, yta) {
+  const punkter = delar.filter(d => d.length > 1).map(d => d.map(projicera));
+  const ruta = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const del of punkter) for (const [x, y] of del) {
+    ruta[0] = Math.min(ruta[0], x); ruta[1] = Math.min(ruta[1], y);
+    ruta[2] = Math.max(ruta[2], x); ruta[3] = Math.max(ruta[3], y);
+  }
+  return { punkter, ruta, yta, banor: [] };
+}
+
+// Banan för en detaljnivå byggs första gången den behövs
+function bana(f, niva) {
+  if (!f.banor[niva]) {
+    const p = new Path2D();
+    for (const del of f.punkter) {
+      forenkla(del, NIVAER[niva][1]).forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y));
+      if (f.yta) p.closePath();
+    }
+    f.banor[niva] = p;
+  }
+  return f.banor[niva];
+}
+
+function former(geo, ut = []) {
+  if (!geo) return ut;
+  const c = geo.coordinates;
+  if (geo.type === 'FeatureCollection') geo.features.forEach(f => former(f, ut));
+  else if (geo.type === 'Feature') former(geo.geometry, ut);
+  else if (geo.type === 'GeometryCollection') geo.geometries.forEach(g => former(g, ut));
+  else if (geo.type === 'Polygon') ut.push(form(c, true));
+  else if (geo.type === 'MultiPolygon') c.forEach(p => ut.push(form(p, true)));
+  else if (geo.type === 'LineString') ut.push(form([c], false));
+  else if (geo.type === 'MultiLineString') c.forEach(l => ut.push(form([l], false)));
+  else if (Array.isArray(geo)) geo.forEach(g => former(g, ut));
+  return ut;
+}
+
+const sparade = new WeakMap();
+function formerFor(geo) {
+  if (!sparade.has(geo)) sparade.set(geo, former(geo));
+  return sparade.get(geo);
+}
+
+// Rutorna ritas i kö, så att fingerrörelser hinner behandlas mellan dem
+const ko = [];
+let igang = false;
+function arbeta() {
+  const start = performance.now();
+  while (ko.length && performance.now() - start < BUDGET_MS) ko.shift()();
+  igang = ko.length > 0;
+  if (igang) requestAnimationFrame(arbeta);
+}
+function koa(jobb) {
+  ko.push(jobb);
+  if (!igang) { igang = true; requestAnimationFrame(arbeta); }
+}
+
+function rita(duk, koord, tathet, data) {
+  const c = duk.getContext('2d');
+  const s = 2 ** koord.z, sida = RUTA / s, marg = 2 / s;
+  const x0 = koord.x * sida - marg, y0 = koord.y * sida - marg;
+  const x1 = x0 + sida + 2 * marg, y1 = y0 + sida + 2 * marg;
+  const niva = NIVAER.findIndex(([zoom]) => koord.z <= zoom);
+  c.setTransform(s * tathet, 0, 0, s * tathet, -koord.x * RUTA * tathet, -koord.y * RUTA * tathet);
+  c.lineJoin = c.lineCap = 'round';
+  for (const lager of data) {
+    c.lineWidth = lager.bredd / s;
+    c.strokeStyle = lager.linje;
+    if (lager.fyll) c.fillStyle = lager.fyll;
+    for (const f of lager.former) {
+      const [a, b, d, e] = f.ruta;
+      if (d < x0 || a > x1 || e < y0 || b > y1) continue;
+      if ((d - a) * s < 0.6 && (e - b) * s < 0.6) continue; // mindre än en bildpunkt
+      const p = bana(f, niva);
+      if (f.yta && lager.fyll) c.fill(p, 'evenodd');
+      c.stroke(p);
+    }
+  }
+}
+
+// skikt: [{ geo, fyll, linje, bredd }], ritas i angiven ordning
+export function bakgrundslager(skikt) {
+  const data = skikt.map(s => ({ ...s, former: formerFor(s.geo) }));
+  const Lager = L.GridLayer.extend({
+    createTile(koord, klar) {
+      const duk = document.createElement('canvas');
+      const tathet = Math.min(2, window.devicePixelRatio || 1);
+      duk.width = duk.height = RUTA * tathet;
+      koa(() => {
+        // Rutor som hunnit bli inaktuella hoppas över
+        if (duk.isConnected) rita(duk, koord, tathet, data);
+        klar(null, duk);
+      });
+      return duk;
+    }
+  });
+  return new Lager({ noWrap: true, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: false });
+}

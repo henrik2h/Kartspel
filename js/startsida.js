@@ -11,13 +11,12 @@ const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter' };
 const $ = id => document.getElementById(id);
 
 // tid och ensamtid sparas var för sig: ensam spelar man normalt utan tidsgräns
-const val = { ensam: false, kategorier: ['huvudstader'], niva: 'latt', tid: 30, ensamtid: 0 };
+const val = { ensam: false, kategorier: [], niva: 'latt', tid: 30, ensamtid: 0 };
 
 function lasSparat() {
   try {
-    const s = JSON.parse(localStorage.getItem(NYCKEL)) || {};
-    const kategorier = (s.kategorier || []).filter(k => KATEGORIER[k]).slice(0, MAX_KATEGORIER);
-    Object.assign(val, s, { kategorier: kategorier.length ? kategorier : val.kategorier });
+    // Kategorierna väljs på nytt varje gång, övriga val återställs
+    Object.assign(val, JSON.parse(localStorage.getItem(NYCKEL)), { kategorier: [] });
   } catch { /* trasigt sparat val ignoreras */ }
 }
 
@@ -52,7 +51,7 @@ function rita() {
   };
   $('kat-varlden').replaceChildren(...VARLDEN.map(kategoriknapp));
   $('kat-sverige').replaceChildren(...SVERIGE.map(kategoriknapp));
-  $('katantal').textContent = `${val.kategorier.length} av ${MAX_KATEGORIER} valda`;
+  $('katantal').textContent = SVERIGE.includes(val.kategorier[0]) ? 'Sverige valt' : `${val.kategorier.length} av ${MAX_KATEGORIER} valda`;
 
   $('nivaer').replaceChildren(...Object.entries(NIVAER).map(([n, namn]) =>
     knapp(`bricka niva ${n}`, NIVAIKON[n], namn, val.niva === n, () => { val.niva = n; })));
@@ -65,7 +64,7 @@ function rita() {
     knapp('bricka tid', tidsikon(t), t ? `${t} s` : 'Ingen', val[falt] === t, () => { val[falt] = t; })));
 
   const antal = val.kategorier.length;
-  $('summering').textContent = `${antal} kategori${antal > 1 ? 'er' : ''} · ${antal * FRAGOR_PER_OMGANG} frågor`;
+  $('summering').textContent = antal ? `${antal} kategori${antal > 1 ? 'er' : ''} · ${antal * FRAGOR_PER_OMGANG} frågor` : 'Välj kategori';
   $('lage-med').setAttribute('aria-pressed', !val.ensam);
   $('lage-ensam').setAttribute('aria-pressed', val.ensam);
   $('medandra').hidden = val.ensam;
@@ -74,14 +73,16 @@ function rita() {
 }
 
 let felmeddelande = () => {};
+// Antingen 1–5 världskategorier eller en av Sverigekategorierna
 function vaxlaKategori(k) {
   const i = val.kategorier.indexOf(k);
-  if (i >= 0) {
-    if (val.kategorier.length > 1) val.kategorier.splice(i, 1);
-    else felmeddelande('Minst en kategori måste vara vald.');
-  } else if (val.kategorier.length < MAX_KATEGORIER) val.kategorier.push(k);
+  if (i >= 0) return val.kategorier.splice(i, 1);
+  if (SVERIGE.includes(k) || SVERIGE.includes(val.kategorier[0])) val.kategorier = [k];
+  else if (val.kategorier.length < MAX_KATEGORIER) val.kategorier.push(k);
   else felmeddelande(`Du kan välja högst ${MAX_KATEGORIER} kategorier.`);
 }
+
+export const harKategori = () => val.kategorier.length > 0;
 
 export function initStartsida({ fel, inbjuden }) {
   felmeddelande = fel;

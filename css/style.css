@@ -1,6 +1,6 @@
 /* Grafitgrått tema med mjukt upphöjda ytor och grön accent */
 :root {
-  --bas: #292c33; --yta: #32353d; --glas: rgba(43, 46, 54, .88); --kant: rgba(255, 255, 255, .06);
+  --bas: #292c33; --yta: #32353d; --glas: rgba(43, 46, 54, .95); --kant: rgba(255, 255, 255, .06);
   --text: #f1f3f5; --dampad: #8f949e; --accent: #6fdc95; --korall: #ff6b74; --gron: #10b981; --hav: #202329;
   --grad: linear-gradient(100deg, #36996b, #96ea9c);
   --upp: 7px 7px 16px rgba(0, 0, 0, .34), -5px -5px 14px rgba(255, 255, 255, .035);
@@ -36,7 +36,7 @@ li { padding: 5px 0; }
 #spelskarm { position: relative; overflow: hidden; height: 100vh; height: 100dvh; }
 #kartyta { position: absolute; inset: 0; }
 #karta { position: absolute; inset: 0; background: var(--hav); outline: none; font: inherit; }
-.glas { background: var(--glas); border: 1px solid var(--kant); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+.glas { background: var(--glas); border: 1px solid var(--kant); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
 #topp { position: absolute; z-index: 1100; top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; max-width: 560px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 10px 9px 18px; border-radius: 999px; }
 #fragetext { font-size: 1.15rem; font-weight: 800; line-height: 1.25; }
 #raknare { color: var(--dampad); }

@@ -1,6 +1,7 @@
 import { anslut, mock, soloDb } from './db.js';
 import { FRAGOR_PER_OMGANG, KATEGORIER, NIVAER, ladda, valjFragor, hamtaFraga, avstand, poang } from './spel.js';
-import { initStartsida, lasInstallningar } from './startsida.js';
+import { bakgrundslager } from './kartlager.js';
+import { initStartsida, lasInstallningar, harKategori } from './startsida.js';
 
 // Spelarfärger som syns mot mörk karta. Grönt är reserverat för rätt svar och låst nål.
 const FARGER = ['#ff5a5f', '#60a5fa', '#fb923c', '#c084fc', '#22d3ee', '#f472b6', '#fde047', '#f8fafc', '#b45309', '#fda4af'];
@@ -58,6 +59,7 @@ function stallning(tillOchMed = Infinity) {
 // ---------- Start, skapa och gå med ----------
 // En omgång per kategori, i den ordning de valdes
 async function valjSpelfragor(installningar) {
+  if (!harKategori()) { fel('Välj minst en kategori.'); return null; }
   const fragor = await valjFragor(installningar.kategori.split(','), installningar.niva, FRAGOR_PER_OMGANG);
   if (fragor.length) return fragor;
   fel('Hittar inga frågor på den nivån.');
@@ -225,14 +227,13 @@ async function ritaBakgrund() {
     ? ['karta-sverige', svar ? null : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar']
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
   const [land, sjoar, floder] = await Promise.all(filer.map(f => f && ladda(f)));
-  const yta = (geo, style) => L.geoJSON(geo, { interactive: false, style });
   const LAND = '#3b404a', VATTEN = '#202329', STRAND = '#5f6978';
   // Svår nivå på Sverigekartan: kantlinje i landfärgen döljer gränserna
-  const lager = [yta(land, { fillColor: LAND, fillOpacity: 1, color: sverige && svar ? LAND : '#8a93a3', weight: 0.8 })];
-  if (floder) lager.push(yta(floder, { color: STRAND, weight: 0.9, fill: false }));
-  if (sjoar) lager.push(yta(sjoar, { fillColor: VATTEN, fillOpacity: 1, color: STRAND, weight: 0.7 }));
+  const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8 }];
+  if (floder) skikt.push({ geo: floder, linje: STRAND, bredd: 0.9 });
+  if (sjoar) skikt.push({ geo: sjoar, fyll: VATTEN, linje: STRAND, bredd: 0.7 });
   granslager?.remove();
-  granslager = L.layerGroup(lager).addTo(karta);
+  granslager = bakgrundslager(skikt).addTo(karta);
   kartlager = namn;
 }
 
