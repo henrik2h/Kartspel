@@ -44,6 +44,9 @@ Sparql 'nationalparker' "SELECT ?item $falt WHERE { ?item wdt:P31/wdt:P279* wd:Q
 # OurAirports (public domain): avgör vilka flygplatser som är stora
 Hamta 'https://davidmegginson.github.io/ourairports-data/airports.csv' 'airports.csv'
 
+# Folkmängd per kommun (svenska Wikipedias kommunlista), används för svårighetsgrad
+Hamta 'https://sv.wikipedia.org/w/api.php?action=parse&page=Lista_%C3%B6ver_Sveriges_kommuner&prop=wikitext&format=json&formatversion=2' 'wp_kommuner.json'
+
 # Kommungränser: geoBoundaries SWE ADM2 (CC0), 290 kommuner
 $meta = Invoke-RestMethod 'https://www.geoboundaries.org/api/current/gbOpen/SWE/ADM2/' -Headers $huvud
 Hamta $meta.gjDownloadURL 'kommuner.geojson'

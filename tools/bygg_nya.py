@@ -5,6 +5,7 @@ Indata (data/raw/nya/, hämtas med tools/hamta_nya.ps1):
   stadioner_a/b/c.json, flygplatser.json, flygplatser_pax.json, varldsarv.json, nationalparker.json - Wikidata (CC0), SPARQL
   airports.csv                                                                 - OurAirports (public domain)
   kommuner.geojson                                                             - geoBoundaries SWE ADM2 (CC0)
+  wp_kommuner.json                                                             - folkmängd per kommun, svenska Wikipedia (rangordning)
 Utdata: data/kommuner.json, karta-kommuner.json, stadioner.json, flygplatser.json, parker.json"""
 import json, math, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -129,6 +130,34 @@ def tyngdpunkt(ring):
     return (cx / (3 * a), cy / (3 * a)) if a else ring[0]
 
 
+def folkmangd():
+    """Folkmängd per kommun ur Wikipedias kommunlista (wp_kommuner.json). Kommunerna är länkade i genitiv ('Arjeplogs kommun')."""
+    text = json.load(open(RAW / 'wp_kommuner.json', encoding='utf-8'))['parse']['wikitext']
+    namn = {f['properties']['shapeName'] for f in json.load(open(RAW / 'kommuner.geojson', encoding='utf-8'))['features']}
+    alias = {'Falu': 'Falun', 'Göteborg': 'Gothenburg', 'Göteborgs': 'Gothenburg'}
+    folk = {}
+    for rad in text.splitlines():
+        m = re.search(r'<!-- start\d+ -->\s*(\d{4})\s*\|\|[^\[]*\[\[([^\]|]+)', rad)
+        n = re.search(r'\{\{nts\|(\d+)\}\}', rad)
+        if not (m and n):
+            continue
+        namnet = re.sub(r'\s+kommun$', '', m.group(2)).strip()
+        for k in (alias.get(namnet), namnet, namnet[:-1] if namnet.endswith('s') else None):
+            if k in namn:
+                folk[k] = int(n.group(1))
+                break
+    saknas = namn - set(folk)
+    if saknas:
+        raise SystemExit(f'Folkmängd saknas för: {sorted(saknas)}')
+    return folk
+
+
+FOLK = folkmangd()
+KOMMUNNAMN = {'Gothenburg': 'Göteborg'}
+# Svårighetsgrad efter folkmängd: de folkrikaste är mest kända
+LATT_KOMMUNER, MEDEL_KOMMUNER = 60, 110
+rang = {k: i for i, k in enumerate(sorted(FOLK, key=lambda k: -FOLK[k]))}
+
 geo = json.load(open(RAW / 'kommuner.geojson', encoding='utf-8'))
 kommuner, kartfeatures = [], []
 for f in sorted(geo['features'], key=lambda f: f['properties']['shapeName']):
@@ -136,7 +165,9 @@ for f in sorted(geo['features'], key=lambda f: f['properties']['shapeName']):
     polys = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
     storst = max((p[0] for p in polys), key=lambda r: len(r))
     x, y = tyngdpunkt(storst)
-    kommuner.append({'n': f['properties']['shapeName'], 'lat': round(y, 4), 'lng': round(x, 4), 'niva': 'alla',
+    r = rang[f['properties']['shapeName']]
+    kommuner.append({'n': KOMMUNNAMN.get(f['properties']['shapeName'], f['properties']['shapeName']), 'lat': round(y, 4), 'lng': round(x, 4),
+                     'niva': 'latt' if r < LATT_KOMMUNER else 'medel' if r < LATT_KOMMUNER + MEDEL_KOMMUNER else 'svar',
                      'polys': [[densify(r) for r in poly] for poly in polys]})
     kartfeatures.append({'type': 'Feature', 'properties': {}, 'geometry': {'type': 'MultiPolygon', 'coordinates': runda(polys, 3)}})
 namnlista = [k['n'] for k in kommuner]
