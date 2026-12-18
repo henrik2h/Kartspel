@@ -17,7 +17,7 @@ const SPARINTERVALL_MS = 400;
 const $ = id => document.getElementById(id);
 const lagring = mock ? sessionStorage : localStorage;
 
-let db, natdb, solo = false, kod, spel, slutaLyssna = [], karta, kartlager, markorlager, granslager;
+let db, natdb, solo = false, kod, spel, slutaLyssna = [], karta, kartlager, markorlager, granslager, kallrad;
 let vy = '';                 // fas+fråga som kartan är uppritad för
 let fraga = null, siktar = false, last = false, avslutar = false, wakeLock = null;
 let senastSparad = 0, sparTimer, slutsparad = '', lastPunkt = null;
@@ -241,6 +241,9 @@ async function ritaBakgrund() {
   granslager?.remove();
   granslager = bakgrundslager(skikt).addTo(karta);
   kartlager = namn;
+  // Kommungränserna kommer från OpenStreetMap (ODbL): källan ska anges när de visas
+  kallrad?.remove();
+  kallrad = kommuner ? L.control.attribution({ prefix: false }).addAttribution('Kommungränser © OpenStreetMap-bidragsgivare').addTo(karta) : null;
 }
 
 // Droppformad nål. Spetsen är den punkt som räknas.

@@ -22,7 +22,7 @@ Geografispel där man markerar lägen på sin mobil eller padda: ensam ("Spela s
 Svenska kommuner, arenor, världsarv/nationalparker och flygplatser byggs av `tools/bygg_nya.py` (egen fil, påverkar inte `bygg_data.py`). Rådata hämtas med `tools/hamta_nya.ps1` till `data/raw/nya/`. Kommunerna har en enda svårighetsgrad (`niva: "alla"`).
 
 ## Källor
-Kommungränser: [geoBoundaries](https://www.geoboundaries.org/) SWE ADM2 (CC0). Flygplatser: storleksklass från [OurAirports](https://ourairports.com/) (public domain), namn, koordinater och passagerarantal från Wikidata. Arenor, världsarv och nationalparker: Wikidata.
+Kommungränser: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bidragsgivare (ODbL), hämtade med `tools/hamta_osm_kommuner.ps1` och förenklade av `tools/bygg_nya.py`; kommunernas namn och rangordning (folkmängd) från svenska Wikipedia. Källan visas på kartan när kommuner spelas. Flygplatser: storleksklass från [OurAirports](https://ourairports.com/) (public domain), namn, koordinater och passagerarantal från Wikidata. Arenor, världsarv och nationalparker: Wikidata.
 
 Floder och kompletterande berg: namn och koordinater från Wikidata (`tools/hamta_wikidata_objekt.py`).
 

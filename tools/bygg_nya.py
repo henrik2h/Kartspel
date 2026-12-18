@@ -117,8 +117,8 @@ def densify(ring, steg=0.1):
     ut = []
     for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
         n = max(1, math.ceil(math.hypot(x2 - x1, y2 - y1) / steg))
-        ut += [[round(x1 + (x2 - x1) * i / n, 3), round(y1 + (y2 - y1) * i / n, 3)] for i in range(n)]
-    ut.append([round(ring[-1][0], 3), round(ring[-1][1], 3)])
+        ut += [[round(x1 + (x2 - x1) * i / n, 4), round(y1 + (y2 - y1) * i / n, 4)] for i in range(n)]
+    ut.append([round(ring[-1][0], 4), round(ring[-1][1], 4)])
     return ut
 
 
@@ -158,18 +158,146 @@ KOMMUNNAMN = {'Gothenburg': 'Göteborg'}
 LATT_KOMMUNER, MEDEL_KOMMUNER = 60, 110
 rang = {k: i for i, k in enumerate(sorted(FOLK, key=lambda k: -FOLK[k]))}
 
-geo = json.load(open(RAW / 'kommuner.geojson', encoding='utf-8'))
+# Gränser: OpenStreetMap (© OpenStreetMap-bidragsgivare, ODbL) om data/raw/nya/osm_kommuner/ finns, annars geoBoundaries.
+OSM_TOLERANS = 0.0007  # grader (ca 75 m, ungefär två bildpunkter vid största zoom): Douglas-Peucker per vägsegment så att grannkommuner behåller gemensamma kanter
+
+
+def douglas_peucker(pkt, tol):
+    """Förenklar en linje men behåller ändpunkterna (iterativ, så långa linjer går bra)."""
+    if len(pkt) < 3:
+        return pkt
+    behall = [False] * len(pkt)
+    behall[0] = behall[-1] = True
+    stapel = [(0, len(pkt) - 1)]
+    while stapel:
+        a, b = stapel.pop()
+        (x1, y1), (x2, y2) = pkt[a], pkt[b]
+        dx, dy = x2 - x1, y2 - y1
+        langd = math.hypot(dx, dy)
+        bast, idx = -1, None
+        for i in range(a + 1, b):
+            x, y = pkt[i]
+            d = math.hypot(x - x1, y - y1) if not langd else abs(dy * (x - x1) - dx * (y - y1)) / langd
+            if d > bast:
+                bast, idx = d, i
+        if bast > tol:
+            behall[idx] = True
+            stapel += [(a, idx), (idx, b)]
+    return [p for p, k in zip(pkt, behall) if k]
+
+
+def osm_kommunpolygoner():
+    """{OSM-namn: [[yttre ring, hål...], ...]} — vägarna förenklas var för sig och sätts sedan ihop till ringar."""
+    kat = RAW / 'osm_kommuner'
+    reld = {}
+    for fil in sorted(kat.glob('del*.json')):
+        for e in json.load(open(fil, encoding='utf-8'))['elements']:
+            reld[e['id']] = e
+    forenklad = {}
+    ut = {}
+    for e in reld.values():
+        vagar = []
+        for m in e['members']:
+            if m['type'] != 'way' or not m.get('geometry'):
+                continue
+            orig = [(p['lon'], p['lat']) for p in m['geometry']]
+            if m['ref'] not in forenklad:
+                forenklad[m['ref']] = douglas_peucker(orig, OSM_TOLERANS)
+            vagar.append((orig[0], orig[-1], forenklad[m['ref']]))
+        # Alla vägar sätts ihop oavsett roll (i stora kommuner delar yttre och inre ringar vägar),
+        # därefter avgör nästlingen vilka ringar som är ytterkanter och vilka som är hål.
+        ut[e['tags']['name']] = ringar_till_polygoner(sy_ihop(vagar))
+    return ut
+
+
+def ringar_till_polygoner(ringar):
+    def innanfor(a, b):
+        """Ligger ring a i ring b? Några hörn röstar, eftersom enstaka hörn kan ligga på gränsen."""
+        steg = max(1, len(a) // 5)
+        prov = a[::steg][:7]
+        return sum(i_ring(p, b) for p in prov) * 2 > len(prov)
+    djup = [sum(i != j and innanfor(r, s) for j, s in enumerate(ringar)) for i, r in enumerate(ringar)]
+    yttre = [i for i, d in enumerate(djup) if d % 2 == 0]
+    polys = {i: [ringar[i]] for i in yttre}
+    for i, d in enumerate(djup):
+        if d % 2:  # hål: hör till den minsta yttre ring som omsluter det
+            omslutande = [j for j in yttre if innanfor(ringar[i], ringar[j])]
+            if omslutande:
+                polys[min(omslutande, key=lambda j: len(ringar[j]))].append(ringar[i])
+    return list(polys.values())
+
+
+def sy_ihop(vagar):
+    """Kopplar ihop vägar med gemensamma ändpunkter till slutna ringar. Ofullständiga ringar kastas."""
+    kvar = list(vagar)
+    ringar = []
+    while kvar:
+        start, slut, pkt = kvar.pop()
+        pkt = list(pkt)
+        while start != slut:
+            for i, (a, b, p) in enumerate(kvar):
+                if a == slut:
+                    pkt += p[1:]; slut = b
+                elif b == slut:
+                    pkt += p[::-1][1:]; slut = a
+                else:
+                    continue
+                kvar.pop(i)
+                break
+            else:
+                break
+        if start == slut and len(pkt) >= 4:
+            ringar.append([[round(x, 4), round(y, 4)] for x, y in pkt])
+        else:
+            KASTADE[0] += 1  # små öar och enklaver som förenklingen plattat till ett streck, eller trasiga ringar
+    return ringar
+
+
+KASTADE = [0]
+
+
+def i_ring(punkt, ring):
+    x, y = punkt
+    inne = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inne = not inne
+    return inne
+
+
+def kommunpolygoner():
+    """{kanoniskt namn (geoBoundaries): polygoner}, från OpenStreetMap om det finns."""
+    namn = {f['properties']['shapeName']: f for f in json.load(open(RAW / 'kommuner.geojson', encoding='utf-8'))['features']}
+    if not (RAW / 'osm_kommuner').exists():
+        return {n: ([f['geometry']['coordinates']] if f['geometry']['type'] == 'Polygon' else f['geometry']['coordinates'])
+                for n, f in namn.items()}, 3
+    alias = {'Falu': 'Falun', 'Göteborg': 'Gothenburg', 'Göteborgs': 'Gothenburg'}
+    ut = {}
+    for osm_namn, polys in osm_kommunpolygoner().items():
+        n = re.sub(r'\s+(kommun|Stad)$', '', osm_namn).strip()
+        for k in (alias.get(n), n, n[:-1] if n.endswith('s') else None):
+            if k in namn:
+                ut[k] = polys
+                break
+        else:
+            print('  ingen träff för OSM-kommun:', osm_namn)
+    saknas = set(namn) - set(ut)
+    if saknas:
+        raise SystemExit(f'Gräns saknas för: {sorted(saknas)}')
+    return ut, 4
+
+
+GRANSER, DECIMALER = kommunpolygoner()
+print('Ringar som kastades (små öar/enklaver under förenklingsgränsen):', KASTADE[0])
 kommuner, kartfeatures = [], []
-for f in sorted(geo['features'], key=lambda f: f['properties']['shapeName']):
-    g = f['geometry']
-    polys = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+for namn_, polys in sorted(GRANSER.items()):
     storst = max((p[0] for p in polys), key=lambda r: len(r))
     x, y = tyngdpunkt(storst)
-    r = rang[f['properties']['shapeName']]
-    kommuner.append({'n': KOMMUNNAMN.get(f['properties']['shapeName'], f['properties']['shapeName']), 'lat': round(y, 4), 'lng': round(x, 4),
+    r = rang[namn_]
+    kommuner.append({'n': KOMMUNNAMN.get(namn_, namn_), 'lat': round(y, 4), 'lng': round(x, 4),
                      'niva': 'latt' if r < LATT_KOMMUNER else 'medel' if r < LATT_KOMMUNER + MEDEL_KOMMUNER else 'svar',
-                     'polys': [[densify(r) for r in poly] for poly in polys]})
-    kartfeatures.append({'type': 'Feature', 'properties': {}, 'geometry': {'type': 'MultiPolygon', 'coordinates': runda(polys, 3)}})
+                     'polys': [[densify(ring) for ring in poly] for poly in polys]})
+    kartfeatures.append({'type': 'Feature', 'properties': {}, 'geometry': {'type': 'MultiPolygon', 'coordinates': runda(polys, DECIMALER)}})
 namnlista = [k['n'] for k in kommuner]
 dubbletter = {n for n in namnlista if namnlista.count(n) > 1}
 print('Kommuner:', len(kommuner), '| dubblettnamn:', dubbletter or '-')

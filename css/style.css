@@ -57,6 +57,8 @@ li { padding: 5px 0; }
 .leaflet-bar a, .leaflet-bar a:hover { background: var(--yta); color: var(--text); border-color: var(--kant); }
 .leaflet-tooltip { background: var(--yta); color: var(--text); border: 1px solid var(--kant); border-radius: 8px; font-weight: 600; }
 .leaflet-tooltip-top::before { border-top-color: var(--yta); }
+.leaflet-control-attribution { background: rgba(32, 35, 41, .75); color: #8a93a3; font-size: 10px; }
+.leaflet-bottom.leaflet-right { bottom: 0; }
 
 /* Fast nål i mitten: spetsen ligger exakt i mittpunkten, med prick och ring för precision */
 #sikte { position: absolute; z-index: 1000; left: 50%; top: 50%; width: 34px; height: 48px; margin: -48px 0 0 -17px; pointer-events: none; }
