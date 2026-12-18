@@ -45,17 +45,19 @@ function bana(f, niva) {
   return f.banor[niva];
 }
 
-function former(geo, ut = []) {
+// g.nu = vilket objekt (land) formen tillhör, så att ett lands alla delar får samma nyans
+function former(geo, ut = [], g = { n: 0, nu: 0 }) {
   if (!geo) return ut;
   const c = geo.coordinates;
-  if (geo.type === 'FeatureCollection') geo.features.forEach(f => former(f, ut));
-  else if (geo.type === 'Feature') former(geo.geometry, ut);
-  else if (geo.type === 'GeometryCollection') geo.geometries.forEach(g => former(g, ut));
-  else if (geo.type === 'Polygon') ut.push(form(c, true));
-  else if (geo.type === 'MultiPolygon') c.forEach(p => ut.push(form(p, true)));
+  const yta = f => Object.assign(f, { grupp: g.nu });
+  if (geo.type === 'FeatureCollection') geo.features.forEach(f => former(f, ut, g));
+  else if (geo.type === 'Feature') { g.nu = g.n++; former(geo.geometry, ut, g); }
+  else if (geo.type === 'GeometryCollection') geo.geometries.forEach(x => former(x, ut, g));
+  else if (geo.type === 'Polygon') ut.push(yta(form(c, true)));
+  else if (geo.type === 'MultiPolygon') c.forEach(p => ut.push(yta(form(p, true))));
   else if (geo.type === 'LineString') ut.push(form([c], false));
   else if (geo.type === 'MultiLineString') c.forEach(l => ut.push(form([l], false)));
-  else if (Array.isArray(geo)) geo.forEach(g => former(g, ut));
+  else if (Array.isArray(geo)) geo.forEach(x => former(x, ut, g));
   return ut;
 }
 
@@ -63,6 +65,37 @@ const sparade = new WeakMap();
 function formerFor(geo) {
   if (!sparade.has(geo)) sparade.set(geo, former(geo));
   return sparade.get(geo);
+}
+
+// Ger varje land en nyans (0..antal-1) så att grannländer får olika, där grannar är länder
+// som delar minst en hörnpunkt. Girig färgläggning: mest omgivna länder först, och varje land
+// väljer den nyans som ligger längst från grannarnas.
+function tilldelaNyanser(lista, antal) {
+  if (lista.nyansad === antal) return;
+  const vid = new Map(), grannar = new Map();
+  for (const f of lista) {
+    if (!f.yta) continue;
+    if (!grannar.has(f.grupp)) grannar.set(f.grupp, new Set());
+    for (const del of f.punkter) for (const [x, y] of del) {
+      const nyckel = x + ',' + y, andra = vid.get(nyckel);
+      if (!andra) { vid.set(nyckel, [f.grupp]); continue; }
+      if (andra.includes(f.grupp)) continue;
+      for (const o of andra) { grannar.get(f.grupp).add(o); grannar.get(o).add(f.grupp); }
+      andra.push(f.grupp);
+    }
+  }
+  const nyans = new Map();
+  [...grannar.keys()].sort((a, b) => grannar.get(b).size - grannar.get(a).size).forEach(land => {
+    const used = [...grannar.get(land)].filter(o => nyans.has(o)).map(o => nyans.get(o));
+    let bast = 0, bastAvstand = -1;
+    for (let k = 0; k < antal; k++) {
+      const avstand = used.length ? Math.min(...used.map(u => Math.abs(u - k))) : 1;
+      if (avstand > bastAvstand) { bast = k; bastAvstand = avstand; }
+    }
+    nyans.set(land, bast);
+  });
+  for (const f of lista) if (f.yta) f.nyans = nyans.get(f.grupp);
+  lista.nyansad = antal;
 }
 
 // Rutorna ritas i kö, så att fingerrörelser hinner behandlas mellan dem
@@ -96,15 +129,23 @@ function rita(duk, koord, tathet, data) {
       if (d < x0 || a > x1 || e < y0 || b > y1) continue;
       if ((d - a) * s < 0.6 && (e - b) * s < 0.6) continue; // mindre än en bildpunkt
       const p = bana(f, niva);
-      if (f.yta && lager.fyll) c.fill(p, 'evenodd');
+      if (f.yta && lager.fyll) {
+        if (lager.nyanser) c.fillStyle = lager.nyanser[f.nyans] || lager.fyll;
+        c.fill(p, 'evenodd');
+      }
       c.stroke(p);
     }
   }
 }
 
-// skikt: [{ geo, fyll, linje, bredd }], ritas i angiven ordning
+// skikt: [{ geo, fyll, linje, bredd, nyanser? }], ritas i angiven ordning.
+// nyanser: lista med fyllfärger; då får varje land (objekt) en av dem, olika för grannländer.
 export function bakgrundslager(skikt) {
-  const data = skikt.map(s => ({ ...s, former: formerFor(s.geo) }));
+  const data = skikt.map(s => {
+    const former = formerFor(s.geo);
+    if (s.nyanser) tilldelaNyanser(former, s.nyanser.length);
+    return { ...s, former };
+  });
   const Lager = L.GridLayer.extend({
     createTile(koord, klar) {
       const duk = document.createElement('canvas');
