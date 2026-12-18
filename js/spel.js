@@ -10,7 +10,11 @@ export const KATEGORIER = {
   oknar: { namn: 'Öknar', rubrik: 'Öken' },
   oar: { namn: 'Öar', rubrik: 'Ö' },
   sevardheter: { namn: 'Sevärdheter', rubrik: 'Sevärdhet' },
+  stadioner: { namn: 'Stadion & arenor', rubrik: 'Arena' },
+  parker: { namn: 'Världsarv & parker', rubrik: 'Världsarv' },
+  flygplatser: { namn: 'Flygplatser', rubrik: 'Flygplats' },
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
+  kommuner: { namn: 'Svenska kommuner', rubrik: 'Kommun', sverige: true, skala: 80 }, // kommunerna är små: strängare poäng
   sverige: { namn: 'Sverige (mix)', rubrik: 'Sverige', sverige: true }
 };
 export const NIVAER = { latt: 'Lätt', medel: 'Medel', svar: 'Svår' };
@@ -37,7 +41,8 @@ export async function valjFragor(kategorier, niva, perKategori) {
   const namn = new Set(), ut = [];
   for (const k of kategorier) {
     const lista = await ladda(k);
-    const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva);
+    // niva 'alla': kategorier med en enda svårighetsgrad (kommuner) ingår på alla nivåer
+    const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva || x.niva === 'alla');
     // Blandade listor varvas per typ så att ingen typ dominerar
     const typer = blanda([...new Set(urval.map(x => x.typ))].map(typ => blanda(urval.filter(x => x.typ === typ))));
     const valda = [];
@@ -112,4 +117,4 @@ export function placeringspoang(resultat, gruppstorlek) {
 }
 
 // Strängare poängskala på Sverigekartan
-export const poang = (d, kategori) => Math.round(1000 * Math.exp(-d / (KATEGORIER[kategori]?.sverige ? 200 : 1500)));
+export const poang = (d, kategori) => Math.round(1000 * Math.exp(-d / (KATEGORIER[kategori]?.skala ?? (KATEGORIER[kategori]?.sverige ? 200 : 1500))));

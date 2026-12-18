@@ -221,18 +221,21 @@ function initKarta() {
 
 async function ritaBakgrund() {
   const svar = spel.settings.niva === 'svar', sverige = paSverigekartan();
-  const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}`;
+  // Kommunfrågor: på lätt/medel ritas kommungränser (med nyanser) över Sverigekartan
+  const kommunkarta = sverige && !svar && spel.questions[spel.state.index].k === 'kommuner';
+  const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}`;
   if (kartlager === namn) return;
   const filer = sverige
-    ? ['karta-sverige', svar ? null : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar']
+    ? ['karta-sverige', svar ? null : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : null]
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
-  const [land, sjoar, floder] = await Promise.all(filer.map(f => f && ladda(f)));
+  const [land, sjoar, floder, kommuner] = await Promise.all(filer.map(f => f && ladda(f)));
   const LAND = '#3b404a', VATTEN = '#202329', STRAND = '#5f6978';
   // Svår nivå på Sverigekartan: kantlinje i landfärgen döljer gränserna
   // På lätt/medel får varje land en egen, svagt avvikande nyans så att länderna går att skilja åt
   // från floder och sjöar. Ändra NYANSER för att göra skillnaden större eller mindre.
   const NYANSER = ['#2f343e', '#363b45', '#3d424c', '#444953', '#4b505a'];
-  const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar ? null : NYANSER }];
+  const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar || kommunkarta ? null : NYANSER }];
+  if (kommuner) skikt.push({ geo: kommuner, fyll: LAND, linje: '#8a93a3', bredd: 0.6, nyanser: NYANSER });
   if (floder) skikt.push({ geo: floder, linje: STRAND, bredd: 0.9 });
   if (sjoar) skikt.push({ geo: sjoar, fyll: VATTEN, linje: STRAND, bredd: 0.7 });
   granslager?.remove();

@@ -13,6 +13,10 @@ export const KATEGORIIKON = {
   oknar: svg('<circle cx="17" cy="6" r="3"/>' + linje('M2 18c4-6 9-6 14 0 2-3 4-3 6-1M2 22c5-3 11-3 20 0M6 12V4M6 9H3.500V6.500M6 8h2.500V5.500')),
   oar: svg(linje('M13 17c0-5-.5-7-2-9M11 8C9 5 5 5 3 8c3-.7 5-.5 8 0zM11 8c1-4 5-5 8-3-3 0-5 1-8 3zM11 8c4-1 7 1 7 5-2-3-4-4-7-5zM6 18c2-3 10-3 12 0M2 21q2.500-2 5 0t5 0 5 0 5 0')),
   sevardheter: svg(linje('M12 2L3 7.500h18zM5 11v7M9.700 11v7M14.300 11v7M19 11v7M3.500 18.500h17M2 22h20')),
+  stadioner: svg('<ellipse cx="12" cy="9" rx="9" ry="4.500"/>' + linje('M3 9v7c0 2.500 4 4.500 9 4.500s9-2 9-4.500V9M7.500 12.500v7M12 13.500v7.500M16.500 12.500v7')),
+  parker: svg(linje('M12 22v-5M12 17c-4 0-6-2.500-6-5.500C6 8 9 5 12 2c3 3 6 6 6 9.500 0 3-2 5.500-6 5.500zM8.500 22h7M12 11v6M12 14l-2-2M12 12l2-2')),
+  flygplatser: svg(linje('M21 15.500L13.500 11V5a1.500 1.500 0 0 0-3 0v6L3 15.500V18l7.500-2.200V20L8.500 21.500V22.500L12 21.500l3.500 1V21.500L13.500 20v-4.200L21 18z')),
+  kommuner: svg(linje('M4 6l5-3 6 2 5 1v12l-5 3-6-2-5 1zM9 3v16M15 5v16M4 12h5M15 10h5')),
   sverige: svg('<rect x="3" y="5" width="18" height="14" rx="1.5" fill="currentColor" stroke="none" opacity=".28"/>' + fylld('M7.5 5H11v5.25h10v3.5H11V19H7.5v-5.25H3v-3.5h4.5z')),
   sevsverige: svg(linje('M3 21V9h2v2h1.500V9h2v7h7V9h2v2H17V9h2v0M19 9v12M2 21h20M10 21v-2a2 2 0 0 1 4 0v2M12 16V2.500M12 3h5v3.500h-5'))
 };

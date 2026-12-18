@@ -18,7 +18,12 @@ Geografispel där man markerar lägen på sin mobil eller padda: ensam ("Spela s
 ## Justera frågelistorna
 Öppna `tools/granskning.csv` i Excel. Fyll i `Åtgärd` (`ta bort`), `Nytt namn` eller `Ny nivå` (`lätt`, `medel`, `svår`). Spara som CSV UTF-8 med semikolon och kör `python -I tools/bygg_data.py` (kräver rådata i `data/raw/`).
 
+## Kategorier tillagda separat
+Svenska kommuner, arenor, världsarv/nationalparker och flygplatser byggs av `tools/bygg_nya.py` (egen fil, påverkar inte `bygg_data.py`). Rådata hämtas med `tools/hamta_nya.ps1` till `data/raw/nya/`. Kommunerna har en enda svårighetsgrad (`niva: "alla"`).
+
 ## Källor
+Kommungränser: [geoBoundaries](https://www.geoboundaries.org/) SWE ADM2 (CC0). Flygplatser: storleksklass från [OurAirports](https://ourairports.com/) (public domain), namn, koordinater och passagerarantal från Wikidata. Arenor, världsarv och nationalparker: Wikidata.
+
 Floder och kompletterande berg: namn och koordinater från Wikidata (`tools/hamta_wikidata_objekt.py`).
 
 Sevärdheter: Wikidata (`tools/hamta_sevardheter.py`). Svenska orter: [GeoNames](https://www.geonames.org/) (CC BY 4.0).
