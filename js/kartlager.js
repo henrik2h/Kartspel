@@ -124,6 +124,16 @@ function rita(duk, koord, tathet, data) {
     c.lineWidth = lager.bredd / s;
     c.strokeStyle = lager.linje;
     if (lager.fyll) c.fillStyle = lager.fyll;
+    // klipp: lagret ritas bara över landytorna i första lagret (kommunpolygoner innehåller annars hav)
+    c.save();
+    if (lager.klipp) {
+      const land = new Path2D();
+      for (const f of data[0].former) {
+        const [a, b, d, e] = f.ruta;
+        if (f.yta && !(d < x0 || a > x1 || e < y0 || b > y1)) land.addPath(bana(f, niva));
+      }
+      c.clip(land, 'evenodd');
+    }
     for (const f of lager.former) {
       const [a, b, d, e] = f.ruta;
       if (d < x0 || a > x1 || e < y0 || b > y1) continue;
@@ -135,10 +145,11 @@ function rita(duk, koord, tathet, data) {
       }
       c.stroke(p);
     }
+    c.restore();
   }
 }
 
-// skikt: [{ geo, fyll, linje, bredd, nyanser? }], ritas i angiven ordning.
+// skikt: [{ geo, fyll, linje, bredd, nyanser?, klipp? }], ritas i angiven ordning.
 // nyanser: lista med fyllfärger; då får varje land (objekt) en av dem, olika för grannländer.
 export function bakgrundslager(skikt) {
   const data = skikt.map(s => {

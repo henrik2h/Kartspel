@@ -235,7 +235,7 @@ async function ritaBakgrund() {
   // från floder och sjöar. Ändra NYANSER för att göra skillnaden större eller mindre.
   const NYANSER = ['#2f343e', '#363b45', '#3d424c', '#444953', '#4b505a'];
   const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar || kommunkarta ? null : NYANSER }];
-  if (kommuner) skikt.push({ geo: kommuner, fyll: LAND, linje: '#8a93a3', bredd: 0.6, nyanser: NYANSER });
+  if (kommuner) skikt.push({ geo: kommuner, fyll: LAND, linje: '#8a93a3', bredd: 0.6, nyanser: NYANSER, klipp: true });
   if (floder) skikt.push({ geo: floder, linje: STRAND, bredd: 0.9 });
   if (sjoar) skikt.push({ geo: sjoar, fyll: VATTEN, linje: STRAND, bredd: 0.7 });
   granslager?.remove();
