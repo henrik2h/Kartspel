@@ -229,7 +229,7 @@ async function ritaBakgrund() {
     ? ['karta-sverige', svar ? null : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : null]
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
   const [land, sjoar, floder, kommuner] = await Promise.all(filer.map(f => f && ladda(f)));
-  const LAND = '#3b404a', VATTEN = '#202329', STRAND = '#5f6978';
+  const LAND = '#3b404a', VATTEN = '#1b2f44', STRAND = '#4f87b3';
   // Svår nivå på Sverigekartan: kantlinje i landfärgen döljer gränserna
   // På lätt/medel får varje land en egen, svagt avvikande nyans så att länderna går att skilja åt
   // från floder och sjöar. Ändra NYANSER för att göra skillnaden större eller mindre.
