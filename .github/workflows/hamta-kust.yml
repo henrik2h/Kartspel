@@ -38,6 +38,12 @@ jobs:
         run: |
           ogr2ogr -f GeoJSON -skipfailures -select name -where "waterway IN ('river','canal')" vattenvagar.geojson sverige.osm.pbf lines
           python3 tools/sverige_linjer.py vattenvagar.geojson data/sverige.json
+      - name: Sjöar och öar som ytor (OSM)
+        run: |
+          pip install shapely
+          ogr2ogr -f GPKG -nln land land.gpkg land-polygons-split-4326/land_polygons.shp -spat 10.9 55.2 24.3 69.2
+          ogr2ogr -f GeoJSON -skipfailures -select name -where "natural='water' AND name IS NOT NULL" sjoar-namn.geojson sverige.osm.pbf multipolygons
+          python3 tools/sverige_ytor.py sjoar-namn.geojson land.gpkg data/sverige.json
       - name: Klipp kommunlagret mot land
         run: |
           # Originalet (kommunpolygoner med havsområden) sparas en gång och används som källa vid omkörning
