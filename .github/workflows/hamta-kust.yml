@@ -1,7 +1,7 @@
 name: Hämta detaljerad kustlinje för Sverige
 # Körs manuellt: Actions → "Hämta detaljerad kustlinje för Sverige" → Run workflow.
 # Hämtar OSM:s landpolygoner (ODbL, © OpenStreetMap-bidragsgivare), klipper ut Sverige,
-# förenklar och sparar data/karta-sverige-kust.json i repot.
+# förenklar och klipper kommunlagret (data/karta-kommuner.json) mot landytan och sparar det i repot.
 on: workflow_dispatch
 permissions:
   contents: write
@@ -19,15 +19,22 @@ jobs:
         run: |
           curl -fL --retry 3 -o land.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
           unzip -q land.zip
-      - name: Klipp ut Sverige och förenkla
+      - name: Klipp ut Sverige och förenkla kustlinjen
         run: |
-          ogr2ogr -f GeoJSON -clipsrc 10.9 55.2 24.3 69.2 sverige-rå.geojson land-polygons-split-4326/land_polygons.shp
-          mapshaper sverige-rå.geojson -dissolve -simplify interval=25 keep-shapes -o data/karta-sverige-kust.json format=geojson precision=0.0001
-          ls -l data/karta-sverige-kust.json
+          ogr2ogr -f GeoJSON -clipsrc 10.9 55.2 24.3 69.2 sverige-ra.geojson land-polygons-split-4326/land_polygons.shp
+          mapshaper sverige-ra.geojson -dissolve -filter-islands min-area=30000 -simplify interval=40 keep-shapes -o kust.json format=geojson precision=0.0001
+          ls -l kust.json
+      - name: Klipp kommunlagret mot land
+        run: |
+          # Originalet (kommunpolygoner med havsområden) sparas en gång och används som källa vid omkörning
+          [ -f data/karta-kommuner-med-hav.json ] || cp data/karta-kommuner.json data/karta-kommuner-med-hav.json
+          mapshaper data/karta-kommuner-med-hav.json -each 'n=this.id' -clip kust.json -o data/karta-kommuner.json format=geojson precision=0.0001
+          ls -l data/karta-kommuner.json
+          head -c 80 data/karta-kommuner.json; echo
       - name: Spara i repot
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/karta-sverige-kust.json
-          git commit -m "Detaljerad kustlinje för Sverige (OSM, ODbL)" || echo "Inga ändringar"
+          git add data/karta-kommuner.json data/karta-kommuner-med-hav.json
+          git commit -m "Kommungränser klippta mot OSM:s kustlinje (ODbL)" || echo "Inga ändringar"
           git push
