@@ -24,6 +24,13 @@ jobs:
           ogr2ogr -f GeoJSON -clipsrc 10.9 55.2 24.3 69.2 sverige-ra.geojson land-polygons-split-4326/land_polygons.shp
           mapshaper sverige-ra.geojson -dissolve -filter-islands min-area=30000 -simplify interval=40 keep-shapes -o kust.json format=geojson precision=0.0001
           ls -l kust.json
+      - name: Hämta och förenkla sjöar (OSM via Geofabrik)
+        run: |
+          curl -fL --retry 3 -o sverige.zip https://download.geofabrik.de/europe/sweden-latest-free.shp.zip
+          unzip -q sverige.zip 'gis_osm_water_a_free_1.*' -d vatten
+          ogr2ogr -f GeoJSON -where "fclass IN ('water','reservoir')" sjoar-ra.geojson vatten/gis_osm_water_a_free_1.shp
+          mapshaper sjoar-ra.geojson -filter 'this.area > 300000' -simplify interval=40 keep-shapes -filter-islands min-area=30000 -o data/karta-sverige-sjoar-osm.json format=geojson precision=0.0001
+          ls -l data/karta-sverige-sjoar-osm.json
       - name: Klipp kommunlagret mot land
         run: |
           # Originalet (kommunpolygoner med havsområden) sparas en gång och används som källa vid omkörning
@@ -35,6 +42,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/karta-kommuner.json data/karta-kommuner-med-hav.json
+          git add data/karta-sverige-sjoar-osm.json data/karta-kommuner.json data/karta-kommuner-med-hav.json
           git commit -m "Kommungränser klippta mot OSM:s kustlinje (ODbL)" || echo "Inga ändringar"
           git push

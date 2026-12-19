@@ -226,9 +226,10 @@ async function ritaBakgrund() {
   const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}`;
   if (kartlager === namn) return;
   const filer = sverige
-    ? ['karta-sverige', svar ? null : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : null]
+    ? ['karta-sverige', svar ? null : kommunkarta ? 'karta-sverige-sjoar-osm' : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : null]
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
-  const [land, sjoar, floder, kommuner] = await Promise.all(filer.map(f => f && ladda(f)));
+  // Detaljerade OSM-sjöar är valfria: saknas filen används Natural Earths sjöar
+  const [land, sjoar, floder, kommuner] = await Promise.all(filer.map(f => f && ladda(f).catch(async e => { if (f !== 'karta-sverige-sjoar-osm') throw e; return ladda('karta-sverige-sjoar'); })));
   const LAND = '#3b404a', VATTEN = '#1b2f44', STRAND = '#4f87b3';
   // Svår nivå på Sverigekartan: kantlinje i landfärgen döljer gränserna
   // På lätt/medel får varje land en egen, svagt avvikande nyans så att länderna går att skilja åt
