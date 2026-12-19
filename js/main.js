@@ -238,7 +238,8 @@ async function ritaBakgrund() {
   const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar || kommunkarta ? null : NYANSER }];
   if (kommuner) skikt.push({ geo: kommuner, fyll: LAND, linje: '#8a93a3', bredd: 0.6, nyanser: NYANSER });
   if (floder) skikt.push({ geo: floder, linje: STRAND, bredd: 0.9 });
-  if (sjoar) skikt.push({ geo: sjoar, fyll: VATTEN, linje: STRAND, bredd: 0.7 });
+  // OSM-sjöarna på kommunkartan är många och små: dämpad kant så att de inte tar över kartan
+  if (sjoar) skikt.push({ geo: sjoar, fyll: VATTEN, linje: kommunkarta ? '#2c5174' : STRAND, bredd: kommunkarta ? 0.4 : 0.7 });
   granslager?.remove();
   granslager = bakgrundslager(skikt).addTo(karta);
   kartlager = namn;
