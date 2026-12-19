@@ -1,0 +1,33 @@
+name: Hämta detaljerad kustlinje för Sverige
+# Körs manuellt: Actions → "Hämta detaljerad kustlinje för Sverige" → Run workflow.
+# Hämtar OSM:s landpolygoner (ODbL, © OpenStreetMap-bidragsgivare), klipper ut Sverige,
+# förenklar och sparar data/karta-sverige-kust.json i repot.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  kust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installera verktyg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin unzip
+          npm install -g mapshaper
+      - name: Hämta OSM-landpolygoner
+        run: |
+          curl -fL --retry 3 -o land.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip
+          unzip -q land.zip
+      - name: Klipp ut Sverige och förenkla
+        run: |
+          ogr2ogr -f GeoJSON -clipsrc 10.9 55.2 24.3 69.2 sverige-rå.geojson land-polygons-split-4326/land_polygons.shp
+          mapshaper sverige-rå.geojson -dissolve -simplify interval=25 keep-shapes -o data/karta-sverige-kust.json format=geojson precision=0.0001
+          ls -l data/karta-sverige-kust.json
+      - name: Spara i repot
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/karta-sverige-kust.json
+          git commit -m "Detaljerad kustlinje för Sverige (OSM, ODbL)" || echo "Inga ändringar"
+          git push

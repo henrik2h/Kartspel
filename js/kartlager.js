@@ -124,11 +124,11 @@ function rita(duk, koord, tathet, data) {
     c.lineWidth = lager.bredd / s;
     c.strokeStyle = lager.linje;
     if (lager.fyll) c.fillStyle = lager.fyll;
-    // klipp: lagret ritas bara över landytorna i första lagret (kommunpolygoner innehåller annars hav)
+    // klipp: lagret ritas bara över landytorna i lagret med klippkalla (annars första lagret) (kommunpolygoner innehåller annars hav)
     c.save();
     if (lager.klipp) {
       const land = new Path2D();
-      for (const f of data[0].former) {
+      for (const f of (data.find(l => l.klippkalla) || data[0]).former) {
         const [a, b, d, e] = f.ruta;
         if (f.yta && !(d < x0 || a > x1 || e < y0 || b > y1)) land.addPath(bana(f, niva));
       }
