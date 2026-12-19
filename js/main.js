@@ -249,6 +249,15 @@ async function ritaBakgrund() {
 // Droppformad nål. Spetsen är den punkt som räknas.
 const nalSvg = farg => `<svg viewBox="0 0 34 48"><path d="M17 48C14 38 2 28 2 16a15 15 0 1 1 30 0c0 12-12 22-15 32z" fill="${farg}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>`;
 
+// Facitstjärna som SVG: mittpunkten ligger exakt på platsen (en textglyf ★ hamnar olika högt beroende på typsnitt)
+const STJARNA = (() => {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const v = i * Math.PI / 5, r = i % 2 ? 6 : 14;
+    return `${(15 + r * Math.sin(v)).toFixed(2)},${(15 - r * Math.cos(v)).toFixed(2)}`;
+  }).join(' ');
+  return `<svg viewBox="0 0 30 30" width="30" height="30"><polygon points="${pts}" fill="#ffc400" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+})();
+
 function nal(latlng, farg, etikett) {
   const icon = L.divIcon({ className: 'nal', html: nalSvg(farg), iconSize: [28, 40], iconAnchor: [14, 40] });
   const m = L.marker(latlng, { icon, interactive: false, keyboard: false }).addTo(markorlager);
@@ -500,7 +509,7 @@ function ritaFacit() {
     if (g?.lat !== undefined) nal([g.lat, g.lng], s.farg, `${s.namn} · ${avstandstext(g)}`);
   }
   if (arPunkt) {
-    L.marker([fraga.lat, fraga.lng], { icon: L.divIcon({ className: 'ratt', html: '★', iconSize: [34, 34] }), interactive: false }).addTo(markorlager);
+    L.marker([fraga.lat, fraga.lng], { icon: L.divIcon({ className: 'ratt', html: STJARNA, iconSize: [30, 30], iconAnchor: [15, 15] }), interactive: false }).addTo(markorlager);
   }
 }
 
