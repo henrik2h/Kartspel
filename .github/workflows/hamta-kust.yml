@@ -26,7 +26,11 @@ jobs:
           ls -l kust.json
       - name: Hämta och förenkla sjöar (OSM via Geofabrik)
         run: |
-          curl -fL --retry 3 -o sverige.osm.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+          # Flera försök och en reservspegel om Geofabrik inte svarar
+          for url in https://download.geofabrik.de/europe/sweden-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/sweden.osm.pbf; do
+            curl -fL --retry 5 --retry-delay 15 --retry-all-errors -o sverige.osm.pbf "$url" && break || echo "Misslyckades: $url"
+          done
+          ls -l sverige.osm.pbf
           ogr2ogr -f GeoJSON -skipfailures -select natural -where "natural='water'" sjoar-ra.geojson sverige.osm.pbf multipolygons
           mapshaper sjoar-ra.geojson -filter 'this.area > 300000' -simplify interval=40 keep-shapes -filter-islands min-area=30000 -o data/karta-sverige-sjoar-osm.json format=geojson precision=0.0001
           ls -l data/karta-sverige-sjoar-osm.json
