@@ -34,6 +34,10 @@ jobs:
           ogr2ogr -f GeoJSON -skipfailures -select natural -where "natural='water'" sjoar-ra.geojson sverige.osm.pbf multipolygons
           mapshaper sjoar-ra.geojson -filter 'this.area > 1000000' -simplify interval=60 keep-shapes -filter-islands min-area=30000 -o data/karta-sverige-sjoar-osm.json format=geojson precision=0.0001
           ls -l data/karta-sverige-sjoar-osm.json
+      - name: Älvar och Göta kanal som linjer (OSM)
+        run: |
+          ogr2ogr -f GeoJSON -skipfailures -select name -where "waterway IN ('river','canal')" vattenvagar.geojson sverige.osm.pbf lines
+          python3 tools/sverige_linjer.py vattenvagar.geojson data/sverige.json
       - name: Klipp kommunlagret mot land
         run: |
           # Originalet (kommunpolygoner med havsområden) sparas en gång och används som källa vid omkörning
@@ -45,6 +49,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/karta-sverige-sjoar-osm.json data/karta-kommuner.json data/karta-kommuner-med-hav.json
+          git add data/sverige.json data/karta-sverige-sjoar-osm.json data/karta-kommuner.json data/karta-kommuner-med-hav.json
           git commit -m "Kommungränser klippta mot OSM:s kustlinje (ODbL)" || echo "Inga ändringar"
           git push
