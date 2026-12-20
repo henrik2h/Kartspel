@@ -36,6 +36,27 @@ function blanda(a) {
   return a;
 }
 
+// Minne av redan ställda frågor per kategori och nivå (på den här enheten), så att samma fråga inte kommer om och om igen.
+// När alla frågor i en kategori har kommit nollställs minnet och bunken blandas om.
+function lasSett(nyckel) {
+  try { return new Set(JSON.parse(localStorage.getItem(nyckel) || '[]')); } catch { return new Set(); }
+}
+function sparaSett(nyckel, sett) {
+  try { localStorage.setItem(nyckel, JSON.stringify([...sett])); } catch { /* lagring otillgänglig: ingen historik */ }
+}
+
+// Väljer upp till antal frågor ur urval, varvat per typ och utan namn i redan.
+function valjUr(urval, antal, redan) {
+  // Blandade listor varvas per typ så att ingen typ dominerar
+  const typer = blanda([...new Set(urval.map(x => x.typ))].map(typ => blanda(urval.filter(x => x.typ === typ))));
+  const valda = [];
+  for (let v = 0; valda.length < antal && typer.some(t => t.length); v++) {
+    const f = typer[v % typer.length].pop();
+    if (f && !redan.has(f.n)) { redan.add(f.n); valda.push(f); }
+  }
+  return valda;
+}
+
 // Returnerar [{k: kategori, i: index}] utan upprepade namn: alla frågor i en kategori, sedan nästa, i vald ordning.
 export async function valjFragor(kategorier, niva, perKategori) {
   const namn = new Set(), ut = [];
@@ -43,14 +64,17 @@ export async function valjFragor(kategorier, niva, perKategori) {
     const lista = await ladda(k);
     // niva 'alla': kategorier med en enda svårighetsgrad (kommuner) ingår på alla nivåer
     const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva || x.niva === 'alla');
-    // Blandade listor varvas per typ så att ingen typ dominerar
-    const typer = blanda([...new Set(urval.map(x => x.typ))].map(typ => blanda(urval.filter(x => x.typ === typ))));
-    const valda = [];
-    for (let v = 0; valda.length < perKategori && typer.some(t => t.length); v++) {
-      const f = typer[v % typer.length].pop();
-      if (f && !namn.has(f.n)) { namn.add(f.n); valda.push({ k: f.k, i: f.i }); }
+    const nyckel = `kartspel-sett-${k}-${niva}`;
+    let sett = lasSett(nyckel);
+    // Först frågor som inte kommit sedan senaste nollställningen; räcker de inte fylls resten på ur hela urvalet
+    let valda = valjUr(urval.filter(x => !sett.has(x.n)), perKategori, namn);
+    if (valda.length < perKategori) {
+      sett = new Set();
+      valda = valda.concat(valjUr(urval, perKategori - valda.length, namn));
     }
-    ut.push(...blanda(valda));
+    for (const f of valda) sett.add(f.n);
+    sparaSett(nyckel, sett);
+    ut.push(...blanda(valda.map(f => ({ k: f.k, i: f.i }))));
   }
   return ut;
 }
