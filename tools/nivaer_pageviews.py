@@ -2,6 +2,7 @@
 Metod: varje post kopplas till sitt Wikidata-objekt (artikeltitel på sv/en + koordinatkontroll), därefter hämtas medianen av månadsvisningar
 senaste 12 månaderna (sv + en; svenska kategorier väger sv tyngre). Antalet lätta/medel/svåra per kategori (och typ) behålls; bara ordningen ändras.
 Poster som inte går att koppla säkert behåller sin gamla nivå. Manuella ändringar i tools/granskning.csv (Ny nivå) respekteras.
+Poster med poäng 0 (misslyckade anrop) och sökträffar som hoppar två nivåer behåller sin gamla nivå.
 Användning: nivaer_pageviews.py            -> bara rapport (tools/nivaforslag.csv och .md)
             nivaer_pageviews.py --tillampa -> skriver även nya nivåer till data/*.json"""
 import csv, json, math, pathlib, statistics, sys, time, urllib.error, urllib.parse, urllib.request
@@ -11,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 TILLAMPA = '--tillampa' in sys.argv
+FRAN_RAPPORT = '--fran-rapport' in sys.argv  # återanvänd poängen i tools/nivaforslag.csv i stället för att fråga Wikipedia igen
 UA = 'Kartspel-nivaer/1.0 (https://github.com/henrik2h/Kartspel)'
 API = 'https://www.wikidata.org/w/api.php'
 FRAN, TILL = '20251201', '20261130'  # tolv hela månader
@@ -123,8 +125,34 @@ def manuella():
     return ut
 
 
+def fran_rapport(data):
+    """Läser poäng ur den sparade rapporten och tillämpar dem utan nätverksanrop. Poäng 0 och osäkra sökträffar med två stegs hopp behåller gammal nivå."""
+    rad = list(csv.DictReader(open(ROOT / 'tools/nivaforslag.csv', encoding='utf-8-sig', newline=''), delimiter=';'))
+    steg = {'latt': 0, 'medel': 1, 'svar': 2}
+    pos, lasta, rapport = 0, manuella(), []
+    for k in KATEGORIER:
+        poang, last = {}, set()
+        for i, p in enumerate(data[k]):
+            r = rad[pos]; pos += 1
+            assert r['Kategori'] == k and r['Namn'] == p['n'], f'Rapporten stämmer inte med data vid {k}/{p["n"]}'
+            nyckel = f"{p['n']}|{p['lat']:.1f}|{p['lng']:.1f}"
+            sp = float(r['Poäng'])
+            osaker = r['Koppling'] == 'sökning' and abs(steg[r['Ny']] - steg[p['niva']]) == 2
+            if (k, nyckel) in lasta or r['Koppling'].startswith('manuell'): last.add(i)
+            elif sp > 0 and not osaker and r['Koppling'] in ('titel', 'sökning'): poang[i] = sp
+        ny = omrangera(data[k], poang, last)
+        andrade = Counter(f"{p['niva']}->{ny[i]}" for i, p in enumerate(data[k]) if p['niva'] != ny[i])
+        print(f'{k}: {len(poang)} omrankade, {len(data[k]) - len(poang)} behåller nivå, {sum(andrade.values())} ändrar {dict(andrade)}')
+        for i, p in enumerate(data[k]): p['niva'] = ny[i]
+
+
 def main():
     data = {k: json.load(open(DATA / f'{k}.json', encoding='utf-8')) for k in KATEGORIER}
+    if FRAN_RAPPORT:
+        fran_rapport(data)
+        for k in KATEGORIER:
+            (DATA / f'{k}.json').write_text(json.dumps(data[k], ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        return
     lasta = manuella()
     # 1. koppla poster till Wikidata via artikeltitel (sv och en)
     alla = [(k, i, p) for k in KATEGORIER for i, p in enumerate(data[k])]
