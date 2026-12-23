@@ -19,8 +19,7 @@ ref = lambda n, typ, fil, niva: {'n': n, 'typ': typ, 'niva': niva, 'yta': n, 'fi
 mix += [ref(x['n'], 'Kommun', 'kommuner', x['niva']) for x in lasa('kommuner.json')]
 mix += [ref(x['n'], 'Län', 'lan', 'alla') for x in lasa('lan.json')]
 mix += [ref(x['n'], 'Landskap', 'landskap', 'alla') for x in lasa('landskap.json')]
-for fil, typ in (('landskapsdjur', 'Landskapsdjur'), ('landskapsvaxt', 'Landskapsväxt'), ('landskapsfagel', 'Landskapsfågel'), ('landskapsfisk', 'Landskapsfisk')):
-    mix += [{'n': x['n'], 'typ': typ, 'niva': x['niva'], 'yta': x['yta']} for x in lasa(f'{fil}.json')]
+mix += [{'n': x['n'], 'typ': x['typ'], 'niva': x['niva'], 'yta': x['yta']} for x in lasa('symboler.json')]
 skriv('sverige.json', mix)
 import collections
 print(len(mix), dict(collections.Counter(x['typ'] for x in mix)))

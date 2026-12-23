@@ -10,12 +10,8 @@ export const KATEGORIER = {
   stadioner: { namn: 'Stadion & arenor', rubrik: 'Arena' },
   flygplatser: { namn: 'Flygplatser', rubrik: 'Flygplats' },
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
-  landskap: { namn: 'Svenska landskap', rubrik: 'Landskap', sverige: true },
-  landskapsdjur: { namn: 'Landskapsdjur', rubrik: 'Landskapsdjur', sverige: true },
-  landskapsfagel: { namn: 'Landskapsfåglar', rubrik: 'Landskapsfågel', sverige: true, ejLatt: true },
-  landskapsfisk: { namn: 'Landskapsfiskar', rubrik: 'Landskapsfisk', sverige: true, ejLatt: true },
-  landskapsvaxt: { namn: 'Landskapsväxter', rubrik: 'Landskapsväxt', sverige: true },
-  lan: { namn: 'Svenska län', rubrik: 'Län', sverige: true },
+  symboler: { namn: 'Landskapssymboler', rubrik: 'Landskapssymbol', sverige: true }, // djur, fåglar, fiskar och växter (fåglar och fiskar bara på medel/svår)
+  lanlandskap: { namn: 'Län & landskap', rubrik: 'Län', sverige: true },
   kommuner: { namn: 'Svenska kommuner', rubrik: 'Kommun', sverige: true, skala: 80 }, // kommunerna är små: strängare poäng
   sverige: { namn: 'Sverige (mix)', rubrik: 'Sverige', sverige: true }
 };

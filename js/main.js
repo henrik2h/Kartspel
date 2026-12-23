@@ -224,13 +224,12 @@ async function ritaBakgrund() {
   // Kommunfrågor: på lätt/medel ritas kommungränser (med nyanser) över Sverigekartan
   const fraga = spel.questions[spel.state.index];
   // I Sverigemixen avgör frågans typ vilken karta som visas
-  const typ = sverige && fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
+  const typ = sverige && fraga.k !== 'kommuner' ? (await ladda(fraga.k))[fraga.i]?.typ : null;
   const kommunkarta = sverige && !svar && (fraga.k === 'kommuner' || typ === 'Kommun');
   // Län- och landskapsfrågor: gränserna visas som stöd bara på lätt
   let gransfil = null;
   if (sverige && spel.settings.niva === 'latt') {
-    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan'
-      : ['landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'].includes(fraga.k) || ['Landskap', 'Landskapsdjur', 'Landskapsväxt'].includes(typ) ? 'karta-landskap' : null;
+    gransfil = typ === 'Län' ? 'karta-lan' : ['Landskap', 'Landskapsdjur', 'Landskapsväxt'].includes(typ) ? 'karta-landskap' : null;
   }
   const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}${gransfil ? '-' + gransfil : ''}`;
   if (kartlager === namn) return;
