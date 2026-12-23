@@ -64,13 +64,20 @@ export async function valjFragor(kategorier, niva, perKategori) {
     const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva || x.niva === 'alla' || (x.niva === 'medelsvar' && niva !== 'latt'));
     const nyckel = `kartspel-sett-${k}-${niva}`;
     let sett = lasSett(nyckel);
-    // Först frågor som inte kommit sedan senaste nollställningen; räcker de inte fylls resten på ur hela urvalet
-    let valda = valjUr(urval.filter(x => !sett.has(x.n)), perKategori, namn);
-    if (valda.length < perKategori) {
-      sett = new Set();
-      valda = valda.concat(valjUr(urval, perKategori - valda.length, namn));
+    const id = f => `${f.typ || ''}|${f.n}`;
+    // Minnet gäller per typ: när en typ (t.ex. sund) är genomspelad nollställs bara den, så att alla typer
+    // fortsätter vara med i varje omgång även om en typ har många fler frågor än en annan
+    const grupper = new Map();
+    for (const f of urval) grupper.set(f.typ, [...(grupper.get(f.typ) || []), f]);
+    const nya = [];
+    for (const g of grupper.values()) {
+      let ny = g.filter(f => !sett.has(id(f)));
+      if (!ny.length) { g.forEach(f => sett.delete(id(f))); ny = g; }
+      nya.push(...ny);
     }
-    for (const f of valda) sett.add(f.n);
+    let valda = valjUr(nya, perKategori, namn);
+    if (valda.length < perKategori) valda = valda.concat(valjUr(urval, perKategori - valda.length, namn));
+    for (const f of valda) sett.add(id(f));
     sparaSett(nyckel, sett);
     ut.push(...blanda(valda.map(f => ({ k: f.k, i: f.i }))));
   }
