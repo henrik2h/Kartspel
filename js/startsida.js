@@ -11,7 +11,7 @@ const POANGSYSTEM = {
   avstand: { namn: 'Avstånd', tips: 'Upp till 1 000 poäng per fråga, mer ju närmare du är.' },
   placering: { namn: 'Placering', tips: 'Närmast får lika många poäng som antalet spelare, sedan en mindre per placering. Inget svar ger 0.' }
 };
-const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lanlandskap: 'Län & landskap', symboler: 'Landskapssymboler', stadioner: 'Arenor', sevardheter: 'Sevärdheter' };
+const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lanlandskap: 'Län & landskap', symboler: 'Landskaps­symboler', natur: 'Vatten, öknar & öar', berg: 'Berg & skidorter', stadioner: 'Arenor', sevardheter: 'Sevärdheter & världsarv' };
 const $ = id => document.getElementById(id);
 
 // tid och ensamtid sparas var för sig: ensam spelar man normalt utan tidsgräns

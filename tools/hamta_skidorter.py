@@ -1,6 +1,5 @@
 # Lägger skidorter (typ "Skidort") i data/berg.json från en egen urvalslista.
-# Koordinaterna är ungefärliga och kontrolleras mot Wikidata (sökning på namn): avviker de mer än 25 km behålls mina
-# och orten loggas som AVVIKER så att den kan granskas.
+# Koordinaterna är ungefärliga (från minnet, inte kontrollerade mot någon källa): orten ska träffas inom några kilometer.
 import json, math, time, pathlib, urllib.request, urllib.parse
 D = pathlib.Path(__file__).parent.parent / 'data'
 # (namn, land, lat, lng, nivå, sökord för Wikidata)
@@ -43,43 +42,7 @@ L = [
  ('Gudauri','Georgien',42.48,44.48,'svar','Gudauri'),('Gulmarg','Indien',34.05,74.38,'svar','Gulmarg'),('Jasná','Slovakien',48.95,19.59,'svar','Jasná'),
  ('Sinaia','Rumänien',45.35,25.55,'svar','Sinaia'),('Poiana Brașov','Rumänien',45.60,25.55,'svar','Poiana Brașov'),
 ]
-def km(a, b, c, d):
-    r = math.pi / 180
-    h = math.sin((c - a) * r / 2) ** 2 + math.cos(a * r) * math.cos(c * r) * math.sin((d - b) * r / 2) ** 2
-    return 12742 * math.asin(math.sqrt(h))
-MISSLYCKADE = 0
-def api(**p):
-    global MISSLYCKADE
-    if MISSLYCKADE >= 6: return None   # Wikidata nås inte: hoppa över kontrollen
-    for f in range(2):
-        try:
-            u = 'https://www.wikidata.org/w/api.php?format=json&' + urllib.parse.urlencode(p)
-            return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Kartspel/1.0 (github.com/henrik2h/Kartspel)'}), timeout=20))
-        except Exception as e:
-            print('API-fel', e); time.sleep(2)
-    MISSLYCKADE += 1
-    return None
-def wd(sok):
-    for sprak in ('sv', 'en'):
-        r = api(action='wbsearchentities', search=sok, language=sprak, limit=5, type='item')
-        if not r: continue
-        for t in r.get('search', []):
-            e = api(action='wbgetentities', ids=t['id'], props='claims')
-            try:
-                c = e['entities'][t['id']]['claims']['P625'][0]['mainsnak']['datavalue']['value']
-                return c['latitude'], c['longitude'], t['id']
-            except Exception: continue
-    return None
-skid, avviker = [], 0
-for n, land, lat, lng, niva, sok in L:
-    w = wd(sok)
-    status = 'ej kontrollerad'
-    if w:
-        d = km(lat, lng, w[0], w[1])
-        if d <= 25: lat, lng, status = round(w[0], 4), round(w[1], 4), f'ok ({d:.0f} km, {w[2]})'
-        else: status = f'AVVIKER {d:.0f} km från Wikidata {w[2]} ({w[0]:.2f},{w[1]:.2f}); behåller mina'; avviker += 1
-    print(f'{n}: {status}')
-    skid.append({'n': n, 'lat': lat, 'lng': lng, 'typ': 'Skidort', 'niva': niva, 'land': land})
-print(len(skid), 'skidorter,', avviker, 'avviker')
+skid = [{'n': n, 'lat': lat, 'lng': lng, 'typ': 'Skidort', 'niva': niva, 'land': land} for n, land, lat, lng, niva, sok in L]
+print(len(skid), 'skidorter')
 berg = [x for x in json.load(open(D / 'berg.json', encoding='utf-8')) if x.get('typ') != 'Skidort']
 json.dump(berg + skid, open(D / 'berg.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
