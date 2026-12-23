@@ -6,12 +6,12 @@ export const MAX_KATEGORIER = 5;
 const TIDER = [20, 30, 45, 60];
 const NYCKEL = 'kartspel-val';
 const VARLDEN = ['huvudstader', 'stader', 'lander', 'floder', 'sjoar', 'berg', 'oknar', 'oar', 'sevardheter', 'stadioner', 'parker', 'flygplatser'];
-const SVERIGE = ['sverige', 'sevsverige', 'kommuner', 'lan', 'landskap', 'landskapsdjur', 'landskapsvaxt'];
+const SVERIGE = ['sverige', 'sevsverige', 'kommuner', 'lan', 'landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'];
 const POANGSYSTEM = {
   avstand: { namn: 'Avstånd', tips: 'Upp till 1 000 poäng per fråga, mer ju närmare du är.' },
   placering: { namn: 'Placering', tips: 'Närmast får lika många poäng som antalet spelare, sedan en mindre per placering. Inget svar ger 0.' }
 };
-const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lan: 'Svenska län', landskap: 'Svenska landskap', landskapsdjur: 'Landskapsdjur', landskapsvaxt: 'Landskapsväxter', stadioner: 'Arenor', parker: 'Världsarv' };
+const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lan: 'Svenska län', landskap: 'Svenska landskap', landskapsdjur: 'Landskapsdjur', landskapsfagel: 'Landskapsfåglar', landskapsfisk: 'Landskapsfiskar', landskapsvaxt: 'Landskapsväxter', stadioner: 'Arenor', parker: 'Världsarv' };
 const $ = id => document.getElementById(id);
 
 // tid och ensamtid sparas var för sig: ensam spelar man normalt utan tidsgräns
@@ -48,6 +48,9 @@ function knapp(klass, innehall, text, vald, vid) {
 }
 
 function rita() {
+  // Kategorier som bara finns på medel/svår döljs (och avmarkeras) på lätt
+  if (val.niva === 'latt') val.kategorier = val.kategorier.filter(k => !KATEGORIER[k]?.ejLatt);
+  const synliga = SVERIGE.filter(k => !(val.niva === 'latt' && KATEGORIER[k]?.ejLatt));
   const kategoriknapp = k => {
     const nr = val.kategorier.indexOf(k) + 1;
     const b = knapp('bricka', KATEGORIIKON[k], KORTNAMN[k] || KATEGORIER[k].namn, nr > 0, () => vaxlaKategori(k));
@@ -55,7 +58,7 @@ function rita() {
     return b;
   };
   $('kat-varlden').replaceChildren(...VARLDEN.map(kategoriknapp));
-  $('kat-sverige').replaceChildren(...SVERIGE.map(kategoriknapp));
+  $('kat-sverige').replaceChildren(...synliga.map(kategoriknapp));
   $('katantal').textContent = SVERIGE.includes(val.kategorier[0]) ? 'Sverige valt' : `${val.kategorier.length} av ${MAX_KATEGORIER} valda`;
 
   $('nivaer').replaceChildren(...Object.entries(NIVAER).map(([n, namn]) =>

@@ -16,6 +16,8 @@ export const KATEGORIER = {
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
   landskap: { namn: 'Svenska landskap', rubrik: 'Landskap', sverige: true },
   landskapsdjur: { namn: 'Landskapsdjur', rubrik: 'Landskapsdjur', sverige: true },
+  landskapsfagel: { namn: 'Landskapsfåglar', rubrik: 'Landskapsfågel', sverige: true, ejLatt: true },
+  landskapsfisk: { namn: 'Landskapsfiskar', rubrik: 'Landskapsfisk', sverige: true, ejLatt: true },
   landskapsvaxt: { namn: 'Landskapsväxter', rubrik: 'Landskapsväxt', sverige: true },
   lan: { namn: 'Svenska län', rubrik: 'Län', sverige: true },
   kommuner: { namn: 'Svenska kommuner', rubrik: 'Kommun', sverige: true, skala: 80 }, // kommunerna är små: strängare poäng
@@ -66,8 +68,8 @@ export async function valjFragor(kategorier, niva, perKategori) {
   const namn = new Set(), ut = [];
   for (const k of kategorier) {
     const lista = await ladda(k);
-    // niva 'alla': kategorier med en enda svårighetsgrad (kommuner) ingår på alla nivåer
-    const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva || x.niva === 'alla');
+    // niva 'medelsvar': bara medel och svår (fåglar, fiskar). niva 'alla': kategorier med en enda svårighetsgrad (kommuner) ingår på alla nivåer
+    const urval = lista.map((x, i) => ({ k, i, n: x.n, niva: x.niva, typ: x.typ })).filter(x => x.niva === niva || x.niva === 'alla' || (x.niva === 'medelsvar' && niva !== 'latt'));
     const nyckel = `kartspel-sett-${k}-${niva}`;
     let sett = lasSett(nyckel);
     // Först frågor som inte kommit sedan senaste nollställningen; räcker de inte fylls resten på ur hela urvalet

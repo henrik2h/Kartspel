@@ -228,7 +228,7 @@ async function ritaBakgrund() {
   let gransfil = null;
   if (sverige && spel.settings.niva === 'latt') {
     const typ = fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
-    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : ['landskap', 'landskapsdjur', 'landskapsvaxt'].includes(fraga.k) || typ === 'Landskap' ? 'karta-landskap' : null;
+    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : ['landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'].includes(fraga.k) || typ === 'Landskap' ? 'karta-landskap' : null;
   }
   const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}${gransfil ? '-' + gransfil : ''}`;
   if (kartlager === namn) return;
