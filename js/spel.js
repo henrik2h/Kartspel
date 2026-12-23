@@ -4,10 +4,8 @@ export const KATEGORIER = {
   huvudstader: { namn: 'Huvudstäder', rubrik: 'Huvudstad' },
   stader: { namn: 'Städer', rubrik: 'Stad' },
   lander: { namn: 'Länder', rubrik: 'Land' },
-  floder: { namn: 'Floder', rubrik: 'Flod' },
-  sjoar: { namn: 'Sjöar', rubrik: 'Sjö' },
-  berg: { namn: 'Berg', rubrik: 'Berg' },
-  oknar: { namn: 'Öknar', rubrik: 'Öken' },
+  natur: { namn: 'Natur', rubrik: 'Natur' }, // sjöar, floder, sund och öknar
+  berg: { namn: 'Berg', rubrik: 'Berg' }, // berg, bergskedjor och skidorter
   oar: { namn: 'Öar', rubrik: 'Ö' },
   sevardheter: { namn: 'Sevärdheter', rubrik: 'Sevärdhet' },
   stadioner: { namn: 'Stadion & arenor', rubrik: 'Arena' },
