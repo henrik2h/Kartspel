@@ -222,11 +222,18 @@ function initKarta() {
 async function ritaBakgrund() {
   const svar = spel.settings.niva === 'svar', sverige = paSverigekartan();
   // Kommunfrågor: på lätt/medel ritas kommungränser (med nyanser) över Sverigekartan
-  const kommunkarta = sverige && !svar && spel.questions[spel.state.index].k === 'kommuner';
-  const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}`;
+  const fraga = spel.questions[spel.state.index];
+  const kommunkarta = sverige && !svar && fraga.k === 'kommuner';
+  // Län- och landskapsfrågor (även i Sverigemixen): gränserna visas som stöd bara på lätt
+  let gransfil = null;
+  if (sverige && spel.settings.niva === 'latt') {
+    const typ = fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
+    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : fraga.k === 'landskap' || typ === 'Landskap' ? 'karta-landskap' : null;
+  }
+  const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}${gransfil ? '-' + gransfil : ''}`;
   if (kartlager === namn) return;
   const filer = sverige
-    ? ['karta-sverige', svar ? null : kommunkarta ? 'karta-sverige-sjoar-osm' : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : null]
+    ? ['karta-sverige', svar ? null : kommunkarta ? 'karta-sverige-sjoar-osm' : 'karta-sverige-sjoar', svar ? null : 'karta-sverige-alvar', kommunkarta ? 'karta-kommuner' : gransfil]
     : [svar ? 'karta-land' : 'karta-granser', svar ? null : 'karta-sjoar', svar ? null : 'karta-floder'];
   // Detaljerade OSM-sjöar är valfria: saknas filen används Natural Earths sjöar
   const [land, sjoar, floder, kommuner] = await Promise.all(filer.map(f => f && ladda(f).catch(async e => { if (f !== 'karta-sverige-sjoar-osm') throw e; return ladda('karta-sverige-sjoar'); })));
@@ -235,7 +242,7 @@ async function ritaBakgrund() {
   // På lätt/medel får varje land en egen, svagt avvikande nyans så att länderna går att skilja åt
   // från floder och sjöar. Ändra NYANSER för att göra skillnaden större eller mindre.
   const NYANSER = ['#2f343e', '#363b45', '#3d424c', '#444953', '#4b505a'];
-  const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar || kommunkarta ? null : NYANSER }];
+  const skikt = [{ geo: land, fyll: LAND, linje: sverige && svar ? LAND : '#8a93a3', bredd: 0.8, nyanser: svar || kommunkarta || gransfil ? null : NYANSER }];
   if (kommuner) skikt.push({ geo: kommuner, fyll: LAND, linje: '#8a93a3', bredd: 0.6, nyanser: NYANSER });
   if (floder) skikt.push({ geo: floder, linje: STRAND, bredd: 0.9 });
   // OSM-sjöarna på kommunkartan är många och små: dämpad kant så att de inte tar över kartan
@@ -245,7 +252,7 @@ async function ritaBakgrund() {
   kartlager = namn;
   // Kommungränserna kommer från OpenStreetMap (ODbL): källan ska anges när de visas
   kallrad?.remove();
-  kallrad = kommuner ? L.control.attribution({ prefix: false }).addAttribution('Kommungränser © OpenStreetMap-bidragsgivare').addTo(karta) : null;
+  kallrad = kommuner ? L.control.attribution({ prefix: false }).addAttribution(kommunkarta || gransfil === 'karta-lan' ? 'Gränser © OpenStreetMap-bidragsgivare' : 'Landskapsgränser © Lantmäteriet').addTo(karta) : null;
 }
 
 // Droppformad nål. Spetsen är den punkt som räknas.
