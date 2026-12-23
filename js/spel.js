@@ -4,12 +4,10 @@ export const KATEGORIER = {
   huvudstader: { namn: 'Huvudstäder', rubrik: 'Huvudstad' },
   stader: { namn: 'Städer', rubrik: 'Stad' },
   lander: { namn: 'Länder', rubrik: 'Land' },
-  natur: { namn: 'Natur', rubrik: 'Natur' }, // sjöar, floder, sund och öknar
+  natur: { namn: 'Natur', rubrik: 'Natur' }, // sjöar, floder, sund, öknar och öar
   berg: { namn: 'Berg', rubrik: 'Berg' }, // berg, bergskedjor och skidorter
-  oar: { namn: 'Öar', rubrik: 'Ö' },
-  sevardheter: { namn: 'Sevärdheter', rubrik: 'Sevärdhet' },
+  sevardheter: { namn: 'Sevärdheter & världsarv', rubrik: 'Sevärdhet' },
   stadioner: { namn: 'Stadion & arenor', rubrik: 'Arena' },
-  parker: { namn: 'Världsarv & parker', rubrik: 'Världsarv' },
   flygplatser: { namn: 'Flygplatser', rubrik: 'Flygplats' },
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
   landskap: { namn: 'Svenska landskap', rubrik: 'Landskap', sverige: true },
@@ -88,7 +86,7 @@ export async function hamtaFraga({ k, i }) {
   let objekt = lista[i];
   // Landskapsdjur/-växter pekar på ett landskap: yta och mittpunkt hämtas därifrån
   if (objekt.yta) {
-    const l = (await ladda('landskap')).find(x => x.n === objekt.yta);
+    const l = (await ladda(objekt.fil || 'landskap')).find(x => x.n === objekt.yta);
     return { ...objekt, lat: l.lat, lng: l.lng, polys: l.polys, kategori: k, visningsnamn: objekt.n };
   }
   const dubblett = objekt.land && lista.filter(x => x.n === objekt.n).length > 1;

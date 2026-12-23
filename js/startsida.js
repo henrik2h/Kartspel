@@ -5,13 +5,13 @@ import { KATEGORIIKON, NIVAIKON, POANGIKON, tidsikon } from './ikoner.js';
 export const MAX_KATEGORIER = 5;
 const TIDER = [20, 30, 45, 60];
 const NYCKEL = 'kartspel-val';
-const VARLDEN = ['huvudstader', 'stader', 'lander', 'natur', 'berg', 'oar', 'sevardheter', 'stadioner', 'parker', 'flygplatser'];
+const VARLDEN = ['huvudstader', 'stader', 'lander', 'natur', 'berg', 'sevardheter', 'stadioner', 'flygplatser'];
 const SVERIGE = ['sverige', 'sevsverige', 'kommuner', 'lan', 'landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'];
 const POANGSYSTEM = {
   avstand: { namn: 'Avstånd', tips: 'Upp till 1 000 poäng per fråga, mer ju närmare du är.' },
   placering: { namn: 'Placering', tips: 'Närmast får lika många poäng som antalet spelare, sedan en mindre per placering. Inget svar ger 0.' }
 };
-const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lan: 'Svenska län', landskap: 'Svenska landskap', landskapsdjur: 'Landskapsdjur', landskapsfagel: 'Landskapsfåglar', landskapsfisk: 'Landskapsfiskar', landskapsvaxt: 'Landskapsväxter', stadioner: 'Arenor', parker: 'Världsarv' };
+const KORTNAMN = { sverige: 'Sverigemix', sevsverige: 'Svenska sevärdheter', kommuner: 'Svenska kommuner', lan: 'Svenska län', landskap: 'Svenska landskap', landskapsdjur: 'Landskapsdjur', landskapsfagel: 'Landskapsfåglar', landskapsfisk: 'Landskapsfiskar', landskapsvaxt: 'Landskapsväxter', stadioner: 'Arenor', sevardheter: 'Sevärdheter' };
 const $ = id => document.getElementById(id);
 
 // tid och ensamtid sparas var för sig: ensam spelar man normalt utan tidsgräns

@@ -223,12 +223,14 @@ async function ritaBakgrund() {
   const svar = spel.settings.niva === 'svar', sverige = paSverigekartan();
   // Kommunfrågor: på lätt/medel ritas kommungränser (med nyanser) över Sverigekartan
   const fraga = spel.questions[spel.state.index];
-  const kommunkarta = sverige && !svar && fraga.k === 'kommuner';
-  // Län- och landskapsfrågor (även i Sverigemixen): gränserna visas som stöd bara på lätt
+  // I Sverigemixen avgör frågans typ vilken karta som visas
+  const typ = sverige && fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
+  const kommunkarta = sverige && !svar && (fraga.k === 'kommuner' || typ === 'Kommun');
+  // Län- och landskapsfrågor: gränserna visas som stöd bara på lätt
   let gransfil = null;
   if (sverige && spel.settings.niva === 'latt') {
-    const typ = fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
-    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : ['landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'].includes(fraga.k) || typ === 'Landskap' ? 'karta-landskap' : null;
+    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan'
+      : ['landskap', 'landskapsdjur', 'landskapsfagel', 'landskapsfisk', 'landskapsvaxt'].includes(fraga.k) || ['Landskap', 'Landskapsdjur', 'Landskapsväxt'].includes(typ) ? 'karta-landskap' : null;
   }
   const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}${gransfil ? '-' + gransfil : ''}`;
   if (kartlager === namn) return;
@@ -475,7 +477,7 @@ function ritaFacit() {
   const r = spel.results?.[qk()] || {};
   const punkter = [];
 
-  $('facitrubrik').textContent = fraga.yta ? `${fraga.n} · ${fraga.yta}` : fraga.land ? `${fraga.n}, ${fraga.land}` : fraga.n;
+  $('facitrubrik').textContent = fraga.yta && fraga.yta !== fraga.n ? `${fraga.n} · ${fraga.yta}` : fraga.land ? `${fraga.n}, ${fraga.land}` : fraga.n;
   const rader = stallning(index).map(s => ({
     ...s, info: avstandstext(r[s.uid]), tillagg: `+${r[s.uid]?.p || 0} p`
   }));
