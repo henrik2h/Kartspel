@@ -16,6 +16,7 @@ export const KATEGORIIKON = {
   stadioner: svg('<ellipse cx="12" cy="9" rx="9" ry="4.500"/>' + linje('M3 9v7c0 2.500 4 4.500 9 4.500s9-2 9-4.500V9M7.500 12.500v7M12 13.500v7.500M16.500 12.500v7')),
   parker: svg(linje('M12 22v-5M12 17c-4 0-6-2.500-6-5.500C6 8 9 5 12 2c3 3 6 6 6 9.500 0 3-2 5.500-6 5.500zM8.500 22h7M12 11v6M12 14l-2-2M12 12l2-2')),
   flygplatser: svg(linje('M21 15.500L13.500 11V5a1.500 1.500 0 0 0-3 0v6L3 15.500V18l7.500-2.200V20L8.500 21.500V22.500L12 21.500l3.500 1V21.500L13.500 20v-4.200L21 18z')),
+  landskap: svg(linje('M12 3c3 0 6 2 6 5 0 2-1 3-1 5s2 3 2 5c0 2-3 3-7 3s-7-1-7-3c0-2 2-3 2-5S6 10 6 8c0-3 3-5 6-5zM9 9h6M8 14h8')),
   lan: svg(linje('M5 4h9l5 4v12H5zM5 11h14M12 4v7M10 11v9')),
   kommuner: svg(linje('M4 6l5-3 6 2 5 1v12l-5 3-6-2-5 1zM9 3v16M15 5v16M4 12h5M15 10h5')),
   sverige: svg('<rect x="3" y="5" width="18" height="14" rx="1.5" fill="currentColor" stroke="none" opacity=".28"/>' + fylld('M7.5 5H11v5.25h10v3.5H11V19H7.5v-5.25H3v-3.5h4.5z')),
