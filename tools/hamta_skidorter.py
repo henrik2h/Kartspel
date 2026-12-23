@@ -47,13 +47,17 @@ def km(a, b, c, d):
     r = math.pi / 180
     h = math.sin((c - a) * r / 2) ** 2 + math.cos(a * r) * math.cos(c * r) * math.sin((d - b) * r / 2) ** 2
     return 12742 * math.asin(math.sqrt(h))
+MISSLYCKADE = 0
 def api(**p):
-    for f in range(4):
+    global MISSLYCKADE
+    if MISSLYCKADE >= 6: return None   # Wikidata nås inte: hoppa över kontrollen
+    for f in range(2):
         try:
             u = 'https://www.wikidata.org/w/api.php?format=json&' + urllib.parse.urlencode(p)
-            return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Kartspel/1.0 (github.com/henrik2h/Kartspel)'}), timeout=60))
+            return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Kartspel/1.0 (github.com/henrik2h/Kartspel)'}), timeout=20))
         except Exception as e:
-            time.sleep(3 * (f + 1))
+            print('API-fel', e); time.sleep(2)
+    MISSLYCKADE += 1
     return None
 def wd(sok):
     for sprak in ('sv', 'en'):
