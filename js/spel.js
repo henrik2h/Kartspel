@@ -15,6 +15,8 @@ export const KATEGORIER = {
   flygplatser: { namn: 'Flygplatser', rubrik: 'Flygplats' },
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
   landskap: { namn: 'Svenska landskap', rubrik: 'Landskap', sverige: true },
+  landskapsdjur: { namn: 'Landskapsdjur', rubrik: 'Landskapsdjur', sverige: true },
+  landskapsvaxt: { namn: 'Landskapsväxter', rubrik: 'Landskapsväxt', sverige: true },
   lan: { namn: 'Svenska län', rubrik: 'Län', sverige: true },
   kommuner: { namn: 'Svenska kommuner', rubrik: 'Kommun', sverige: true, skala: 80 }, // kommunerna är små: strängare poäng
   sverige: { namn: 'Sverige (mix)', rubrik: 'Sverige', sverige: true }
@@ -83,7 +85,12 @@ export async function valjFragor(kategorier, niva, perKategori) {
 
 export async function hamtaFraga({ k, i }) {
   const lista = await ladda(k);
-  const objekt = lista[i];
+  let objekt = lista[i];
+  // Landskapsdjur/-växter pekar på ett landskap: yta och mittpunkt hämtas därifrån
+  if (objekt.yta) {
+    const l = (await ladda('landskap')).find(x => x.n === objekt.yta);
+    return { ...objekt, lat: l.lat, lng: l.lng, polys: l.polys, kategori: k, visningsnamn: objekt.n };
+  }
   const dubblett = objekt.land && lista.filter(x => x.n === objekt.n).length > 1;
   return { ...objekt, kategori: k, visningsnamn: dubblett ? `${objekt.n} (${objekt.land})` : objekt.n };
 }

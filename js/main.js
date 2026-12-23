@@ -228,7 +228,7 @@ async function ritaBakgrund() {
   let gransfil = null;
   if (sverige && spel.settings.niva === 'latt') {
     const typ = fraga.k === 'sverige' ? (await ladda('sverige'))[fraga.i]?.typ : null;
-    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : fraga.k === 'landskap' || typ === 'Landskap' ? 'karta-landskap' : null;
+    gransfil = fraga.k === 'lan' || typ === 'Län' ? 'karta-lan' : ['landskap', 'landskapsdjur', 'landskapsvaxt'].includes(fraga.k) || typ === 'Landskap' ? 'karta-landskap' : null;
   }
   const namn = `${sverige ? 'sverige' : 'varlden'}-${svar ? 'svar' : 'latt'}${kommunkarta ? '-kommuner' : ''}${gransfil ? '-' + gransfil : ''}`;
   if (kartlager === namn) return;
@@ -475,7 +475,7 @@ function ritaFacit() {
   const r = spel.results?.[qk()] || {};
   const punkter = [];
 
-  $('facitrubrik').textContent = fraga.land ? `${fraga.n}, ${fraga.land}` : fraga.n;
+  $('facitrubrik').textContent = fraga.yta ? `${fraga.n} · ${fraga.yta}` : fraga.land ? `${fraga.n}, ${fraga.land}` : fraga.n;
   const rader = stallning(index).map(s => ({
     ...s, info: avstandstext(r[s.uid]), tillagg: `+${r[s.uid]?.p || 0} p`
   }));
