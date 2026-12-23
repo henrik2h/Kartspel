@@ -44,13 +44,18 @@ function sparaSett(nyckel, sett) {
 }
 
 // Väljer upp till antal frågor ur urval, varvat per typ och utan namn i redan.
-function valjUr(urval, antal, redan) {
+const SMA_TYP = 15;
+function valjUr(urval, antal, redan, storlek = new Map()) {
   // Blandade listor varvas per typ så att ingen typ dominerar
   const typer = blanda([...new Set(urval.map(x => x.typ))].map(typ => blanda(urval.filter(x => x.typ === typ))));
-  const valda = [];
-  for (let v = 0; valda.length < antal && typer.some(t => t.length); v++) {
-    const f = typer[v % typer.length].pop();
-    if (f && !redan.has(f.n)) { redan.add(f.n); valda.push(f); }
+  const valda = [], tagna = new Map();
+  // Mycket små typer (färre än SMA_TYP frågor på vald nivå, t.ex. sund) får högst en fråga per omgång så att de räcker längre
+  const tak = typ => (storlek.get(typ) ?? Infinity) < SMA_TYP ? 1 : Infinity;
+  for (let v = 0; valda.length < antal && typer.some(t => t.length && (tagna.get(t[t.length - 1].typ) || 0) < tak(t[t.length - 1].typ)); v++) {
+    const t = typer[v % typer.length];
+    if (!t.length || (tagna.get(t[t.length - 1].typ) || 0) >= tak(t[t.length - 1].typ)) continue;
+    const f = t.pop();
+    if (!redan.has(f.n)) { redan.add(f.n); valda.push(f); tagna.set(f.typ, (tagna.get(f.typ) || 0) + 1); }
   }
   return valda;
 }
@@ -75,7 +80,8 @@ export async function valjFragor(kategorier, niva, perKategori) {
       if (!ny.length) { g.forEach(f => sett.delete(id(f))); ny = g; }
       nya.push(...ny);
     }
-    let valda = valjUr(nya, perKategori, namn);
+    const storlek = new Map([...grupper].map(([typ, g]) => [typ, g.length]));
+    let valda = valjUr(nya, perKategori, namn, storlek);
     if (valda.length < perKategori) valda = valda.concat(valjUr(urval, perKategori - valda.length, namn));
     for (const f of valda) sett.add(id(f));
     sparaSett(nyckel, sett);
