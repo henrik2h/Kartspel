@@ -1,0 +1,27 @@
+name: Räkna om svårighetsnivåer (sidvisningar)
+# Körs manuellt. Utan "tillampa" skapas bara en rapport (tools/nivaforslag.csv och .md); med "tillampa" skrivs även nya nivåer till data/*.json.
+on:
+  workflow_dispatch:
+    inputs:
+      tillampa:
+        description: 'Skriv in de nya nivåerna i spelets data'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  nivaer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Beräkna nivåer
+        run: python3 tools/nivaer_pageviews.py ${{ inputs.tillampa && '--tillampa' || '' }}
+      - name: Spara i repot
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add tools/nivaforslag.csv tools/nivaforslag.md data/*.json
+          git commit -m "Nivåer ${{ inputs.tillampa && 'tillämpade' || 'förslag' }} (Wikipedia-sidvisningar)" || echo "Inga ändringar"
+          git pull --rebase -q origin main
+          git push
