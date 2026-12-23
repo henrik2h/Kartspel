@@ -14,6 +14,7 @@ export const KATEGORIER = {
   parker: { namn: 'Världsarv & parker', rubrik: 'Världsarv' },
   flygplatser: { namn: 'Flygplatser', rubrik: 'Flygplats' },
   sevsverige: { namn: 'Svenska sevärdheter', rubrik: 'Sevärdhet', sverige: true },
+  lan: { namn: 'Svenska län', rubrik: 'Län', sverige: true },
   kommuner: { namn: 'Svenska kommuner', rubrik: 'Kommun', sverige: true, skala: 80 }, // kommunerna är små: strängare poäng
   sverige: { namn: 'Sverige (mix)', rubrik: 'Sverige', sverige: true }
 };
