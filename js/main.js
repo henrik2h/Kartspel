@@ -224,7 +224,7 @@ async function ritaBakgrund() {
   // Kommunfrågor: på lätt/medel ritas kommungränser (med nyanser) över Sverigekartan
   const fraga = spel.questions[spel.state.index];
   // I Sverigemixen avgör frågans typ vilken karta som visas
-  const typ = sverige && fraga.k !== 'kommuner' ? (await ladda(fraga.k))[fraga.i]?.typ : null;
+  const typ = sverige && fraga.k !== 'kommuner' ? (fraga.t ?? (await ladda(fraga.k))[fraga.i]?.typ) || null : null;
   const kommunkarta = sverige && !svar && (fraga.k === 'kommuner' || typ === 'Kommun');
   // Län- och landskapsfrågor: gränserna visas som stöd bara på lätt
   let gransfil = null;

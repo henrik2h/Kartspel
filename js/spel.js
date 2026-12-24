@@ -85,14 +85,21 @@ export async function valjFragor(kategorier, niva, perKategori) {
     if (valda.length < perKategori) valda = valda.concat(valjUr(urval, perKategori - valda.length, namn));
     for (const f of valda) sett.add(id(f));
     sparaSett(nyckel, sett);
-    ut.push(...blanda(valda.map(f => ({ k: f.k, i: f.i }))));
+    ut.push(...blanda(valda.map(f => ({ k: f.k, i: f.i, n: f.n, t: f.typ ?? '', l: f.land ?? '' }))));
   }
   return ut;
 }
 
-export async function hamtaFraga({ k, i }) {
+export async function hamtaFraga({ k, i, n, t, l }) {
   const lista = await ladda(k);
-  let objekt = lista[i];
+  // Frågan slås upp på namn (typ och land skiljer lika namn åt) så att alla spelare får samma fråga och plats
+  // även om deras datafiler är olika versioner; indexet används bara om namnet saknas eller inte finns
+  let idx = i;
+  if (n !== undefined) {
+    const j = lista.findIndex(x => x.n === n && (x.typ ?? '') === (t ?? '') && (x.land ?? '') === (l ?? ''));
+    if (j >= 0) idx = j;
+  }
+  let objekt = lista[idx];
   // Landskapsdjur/-växter pekar på ett landskap: yta och mittpunkt hämtas därifrån
   if (objekt.yta) {
     const l = (await ladda(objekt.fil || 'landskap')).find(x => x.n === objekt.yta);
